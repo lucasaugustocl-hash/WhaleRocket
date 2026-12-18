@@ -80,7 +80,7 @@ O Whale Rocket Suite reúne no mesmo lugar o que normalmente exige vários progr
 ## Privacidade e segurança
 
 - Roda **100% no seu PC**: sem conta, sem coleta de uso.
-- O app só acessa a internet quando você usa estes recursos: clima (Open-Meteo e localização aproximada por IP), cotações (AwesomeAPI), teste de velocidade (Cloudflare e M-Lab) e os links de drivers dos fabricantes.
+- O app só acessa a internet quando você usa estes recursos: verificação de nova versão no GitHub (desligável em Configurações → Atualizações; só envia o IP e o nome do app), clima (Open-Meteo e localização aproximada por IP), cotações (AwesomeAPI), teste de velocidade (Cloudflare e M-Lab) e os links de drivers dos fabricantes.
 - O **WR Cofre** usa Argon2id e XChaCha20-Poly1305. A senha mestra não é guardada e o cofre nunca entra no canal do WR Connect.
 - O que o app muda no Windows (energia, notificações, registro, serviços) é guardado para **desfazer** ao desligar, inclusive se o app fechar de repente.
 - Para relatar uma falha de segurança, veja [SECURITY.md](SECURITY.md).

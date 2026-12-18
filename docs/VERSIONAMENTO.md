@@ -22,7 +22,7 @@ O script recusa versão menor ou igual à atual, formato errado e arquivos fora 
 2. Mover as linhas de "Não lançado" do [CHANGELOG.md](../CHANGELOG.md) para a nova versão, com a data.
 3. Rodar todas as verificações (veja [COMPILAR.md](COMPILAR.md)) e gerar o instalador.
 4. Commit `chore: versão <nova>` e tag anotada: `git tag -a v<nova> -m "Whale Rocket Suite <nova> Beta"`.
-5. Enviar commit e tag, criar a **Release** no GitHub com o instalador `WhaleRocketSuite-<nova>-Beta-Setup.exe` e o SHA256 dele no texto.
+5. Enviar commit e tag, criar a **Release** no GitHub com o instalador `WhaleRocketSuite-<nova>-Beta-Setup.exe` e o SHA256 dele no texto. O app confere novas versões pela Release mais recente (`releases/latest`): ela precisa ser **definitiva** (não pré-lançamento nem rascunho), ter o instalador `*-Setup.exe` e o SHA256 (o GitHub já publica o `digest` do arquivo; o texto serve de reserva). Sem SHA256, o app recusa baixar.
 
 Instaladores **nunca** entram no código do repositório: ficam só nas Releases.
 

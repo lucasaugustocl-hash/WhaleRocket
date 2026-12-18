@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { UpdateSettingsCard } from "../components/settings/UpdateSettingsCard";
+import type { EstadoAtualizacao } from "../hooks/useAtualizacao";
 import { HotkeysSettingsCard } from "../components/settings/HotkeysSettingsCard";
 import {
   Activity,
@@ -28,6 +30,7 @@ interface SettingsProps {
   onThemeChange: (theme: AppTheme) => void;
   prefs: AppPreferences;
   onUpdatePrefs: (patch: Partial<AppPreferences>) => void;
+  update: EstadoAtualizacao;
 }
 
 interface ThemeOption {
@@ -61,6 +64,7 @@ export function Settings({
   onThemeChange,
   prefs,
   onUpdatePrefs,
+  update,
 }: SettingsProps) {
   const activeLogo = theme === "light" ? whaleLogoLight : whaleLogoDark;
   const [autoStart, setAutoStart] = useState(false);
@@ -199,6 +203,8 @@ export function Settings({
           ))}
         </div>
       </section>
+
+      <UpdateSettingsCard prefs={prefs} onUpdatePrefs={onUpdatePrefs} update={update} />
 
       {/* System & Behavior (without Admin toggle) */}
       <section className="wr-glass-card rounded-2xl p-5">

@@ -15,6 +15,8 @@ import { CofreBridgePrompts } from "./components/cofre/CofreBridgePrompts";
 import { ConnectActionPrompt } from "./components/ConnectActionPrompt";
 import { ConnectApprovalPrompt } from "./components/ConnectApprovalPrompt";
 import { WrConnect } from "./pages/WrConnect";
+import { UpdateBanner } from "./components/UpdateBanner";
+import { useAtualizacao } from "./hooks/useAtualizacao";
 import { Sidebar, type AppTheme } from "./components/Sidebar";
 import { SplashScreen } from "./components/SplashScreen";
 import { TelemetryProvider, useTelemetry } from "./context/TelemetryContext";
@@ -101,6 +103,8 @@ function App() {
       return next;
     });
   };
+
+  const update = useAtualizacao(prefs, updatePrefs);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -240,6 +244,8 @@ function App() {
             </div>
           </div>
 
+          <UpdateBanner update={update} />
+
           <div className="flex min-h-0 flex-1 overflow-hidden">
           <Sidebar active={section} onSelect={setSection} theme={theme} />
 
@@ -278,6 +284,7 @@ function App() {
                 onThemeChange={setTheme}
                 prefs={prefs}
                 onUpdatePrefs={updatePrefs}
+                update={update}
               />
             )}
           </main>

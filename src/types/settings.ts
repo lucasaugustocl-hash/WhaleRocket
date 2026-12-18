@@ -19,6 +19,10 @@ export interface AppPreferences {
   // Auto Profiles (Game / Heavy Work Mode)
   autoRocketEnabled: boolean;
   autoRocketApps: string[];
+  // Verificação de novas versões no GitHub
+  updateCheckEnabled: boolean;
+  lastUpdateCheckMs: number;
+  dismissedUpdateVersion: string;
 }
 
 const PREFS_STORAGE_KEY = "whalerocket_preferences";
@@ -49,6 +53,9 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   lastAutoCleanEpochMs: 0,
   autoRocketEnabled: false,
   autoRocketApps: DEFAULT_AUTO_ROCKET_APPS,
+  updateCheckEnabled: true,
+  lastUpdateCheckMs: 0,
+  dismissedUpdateVersion: "",
 };
 
 export function loadPreferences(): AppPreferences {
@@ -136,6 +143,14 @@ export function loadPreferences(): AppPreferences {
         Array.isArray(parsed.autoRocketApps) && parsed.autoRocketApps.length > 0
           ? parsed.autoRocketApps.filter((s) => typeof s === "string" && s.trim().length > 0)
           : DEFAULT_AUTO_ROCKET_APPS,
+      updateCheckEnabled:
+        typeof parsed.updateCheckEnabled === "boolean"
+          ? parsed.updateCheckEnabled
+          : DEFAULT_PREFERENCES.updateCheckEnabled,
+      lastUpdateCheckMs:
+        typeof parsed.lastUpdateCheckMs === "number" ? parsed.lastUpdateCheckMs : 0,
+      dismissedUpdateVersion:
+        typeof parsed.dismissedUpdateVersion === "string" ? parsed.dismissedUpdateVersion : "",
     };
   } catch {
     return DEFAULT_PREFERENCES;

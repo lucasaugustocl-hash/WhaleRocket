@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+### Adicionado
+- Verificação automática de novas versões no GitHub: ao abrir e depois uma vez por dia, o app avisa numa faixa discreta no topo. Você escolhe quando baixar; o instalador é conferido pelo SHA256 publicado antes de abrir, nunca é baixado com jogo em tela cheia e só é aceito se vier do repositório oficial. Pode ser desligada em Configurações → Atualizações.
+
 ## 0.11.15 — 2026-12-13
 
 ### Adicionado

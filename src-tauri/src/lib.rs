@@ -1,3 +1,4 @@
+mod atualizacao;
 mod boot;
 mod cleaner;
 mod cofre;
@@ -204,7 +205,7 @@ fn get_tray_notice_message(state: tauri::State<'_, AppBehaviorState>) -> String 
 }
 
 #[cfg(target_os = "windows")]
-fn is_fullscreen_foreground_active() -> bool {
+pub(crate) fn is_fullscreen_foreground_active() -> bool {
     #[repr(C)]
     #[derive(Default, Copy, Clone)]
     struct Rect {
@@ -264,7 +265,7 @@ fn is_fullscreen_foreground_active() -> bool {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn is_fullscreen_foreground_active() -> bool {
+pub(crate) fn is_fullscreen_foreground_active() -> bool {
     false
 }
 
@@ -1784,6 +1785,8 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            atualizacao::update_check,
+            atualizacao::update_download_and_open,
             set_window_theme,
             set_minimize_to_tray,
             get_battery_status,
