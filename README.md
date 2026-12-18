@@ -1,6 +1,9 @@
 <div align="center">
 
-# Whale Rocket Suite
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/marca/logo-escuro.png">
+  <img src="docs/marca/logo-claro.png" alt="Whale Rocket Suite" width="480">
+</picture>
 
 **Diagnóstico, desempenho e ferramentas para o seu PC com Windows, num só app.**
 
@@ -31,6 +34,29 @@ O Whale Rocket Suite reúne no mesmo lugar o que normalmente exige vários progr
 | **WR Cofre** | Cofre de senhas e notas, criptografado, com extensão para Chrome, Edge e Firefox |
 | **WR Connect** | App Android que mostra o PC e envia comandos com aprovação (veja [App do celular](#app-do-celular)) |
 | **Rocket Boot** | Animação personalizada na inicialização do PC |
+
+## Telas
+
+<sub>Capturas feitas com dados de exemplo, não do PC de uma pessoa real.</sub>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/imagens/tela-sonar.png" alt="WR Sonar"><br><b>WR Sonar</b>: CPU, GPU, memória e disco ao vivo, com troca rápida de ambiente</td>
+    <td width="50%"><img src="docs/imagens/tela-temperaturas.png" alt="Temperaturas"><br><b>Temperaturas</b>: processador, placa de vídeo e discos, com histórico</td>
+  </tr>
+  <tr>
+    <td><img src="docs/imagens/tela-hardware.png" alt="Hardware"><br><b>Hardware</b>: o que há dentro do PC, peça por peça</td>
+    <td><img src="docs/imagens/tela-rede.png" alt="Rede"><br><b>Rede</b>: Wi-Fi, segurança, teste de velocidade e tráfego em tempo real</td>
+  </tr>
+  <tr>
+    <td><img src="docs/imagens/tela-gaming.png" alt="WR Gaming"><br><b>WR Gaming</b>: Modo Gamer reversível, perfis e medição de FPS</td>
+    <td><img src="docs/imagens/tela-skin.png" alt="WR Skin"><br><b>WR Skin</b>: widgets, wallpapers animados e Rocket Boot</td>
+  </tr>
+  <tr>
+    <td><img src="docs/imagens/tela-cofre.png" alt="WR Cofre"><br><b>WR Cofre</b>: senhas e notas criptografadas, com extensão para o navegador</td>
+    <td><img src="docs/imagens/tela-connect.png" alt="WR Connect"><br><b>WR Connect</b>: pareamento e permissões do app do celular</td>
+  </tr>
+</table>
 
 ### Os widgets
 
