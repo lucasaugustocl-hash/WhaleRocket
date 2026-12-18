@@ -1,0 +1,46 @@
+name: Verificar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            cofre-host
+      - run: npm ci
+      - name: Versão igual em todos os arquivos
+        run: node scripts/versao.mjs
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Testes da interface
+        run: npm test
+      - name: Testes da extensão
+        run: node --test extension/tests/*.test.mjs
+      - name: Programas de terceiros (o Tauri exige que existam)
+        run: powershell -ExecutionPolicy Bypass -File scripts/baixar-binarios.ps1
+      - name: Gerar a interface (o Tauri exige a pasta dist)
+        run: npm run build
+      - name: Núcleo em Rust
+        working-directory: src-tauri
+        run: |
+          cargo check
+          cargo test
+      - name: Ponte do Cofre
+        working-directory: cofre-host
+        run: cargo test

@@ -1,0 +1,64 @@
+# Histórico de versões
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Cada versão tem um instalador nas [Releases](../../releases). Veja como numeramos em [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md).
+
+## Não lançado
+
+## 0.11.15 — 2026-12-13
+
+### Adicionado
+- Instalador da extensão do navegador na primeira tela do WR Cofre e do app Android na primeira tela do WR Connect. O instalador do PC agora leva o APK.
+- Aviso quando o monitor roda abaixo da taxa máxima de atualização, com atalho para as configurações de tela.
+- Opção "Jogos na placa de vídeo mais forte" (desligada por padrão; nunca sobrescreve uma escolha sua no Windows).
+- Botão "Medir FPS" para comparar o jogo com e sem o Modo Gamer.
+- Estilos de widgets **Fumê** e **HUD Tático**.
+
+### Alterado
+- O Modo Gamer usa o modo de energia "Melhor desempenho" do Windows quando o PC não tem plano de Alto Desempenho, e devolve o anterior ao sair.
+- O perfil Extremo deixa os programas escolhidos em **modo de eficiência** em vez de fechá-los.
+- Os modos deixaram de limpar a memória e o cache de DNS ao abrir o jogo.
+- Rocket Boot revisado: prazo máximo da animação, mídia com falha cai para um fundo simples, só desfaz o Boot Silencioso se foi o app que ligou.
+- Funções duplicadas unificadas (limpeza, memória e Lixeira têm uma implementação só).
+
+### Corrigido
+- Ativar o Modo Gamer duas vezes perdia o estado anterior.
+- Ao sair do Modo Gamer, as notificações voltavam mesmo que você as tivesse desligado; Game Bar e prioridade de GPU não voltavam.
+- O Modo Rocket automático voltava sempre para "Equilibrado".
+- O modo "Equilibrado" religava o wallpaper que você tinha pausado.
+
+### Removido
+- WR Replay.
+
+## 0.11.14 — 2026-12-13
+- Três estilos de widgets com seletor no WR Skin.
+- Correções: Lixeira com confirmação, Limpeza Rápida com o valor real, Clima e Cotações sem valores inventados, Checklist com apagar, desligamento agendado com escolha de tempo, nota real do WR Sonar, Timers editáveis e persistentes, calendário com troca de mês, capa e progresso na mídia.
+
+## 0.11.13 — 2026-12-13
+- Novo instalador em vidro escuro, com abertura direta para o WR Connect e registro automático do conector do WR Cofre.
+- App Android padronizado como **WR Connect 0.8.0**.
+
+## 0.11.12 — 2026-12-13
+- WR Cofre e extensão v0.2.0: interface sincronizada com os 10 temas, abas *Neste site*, *Gerador* e *Ajustes*, cópia protegida da senha (20 s), captura em páginas de 2 etapas e troca de senha, atalho nos campos.
+
+## 0.11.11 — 2026-12-08
+- Fim do intervalo de 1 s entre comandos do WR Connect (teto de 300 por minuto).
+
+## 0.11.10 — 2026-12-08
+- Canal de comandos do WR Connect: volume, mídia, bloquear, Modo Gamer, plano de energia, suspender, reiniciar, desligar, Limpeza Rocket e encerrar programa, com níveis de acesso, aprovação e contagem de 30 s.
+- Corrigido o instalador, que voltou a incluir `cofre-host.exe` e a extensão.
+
+## 0.11.9 — 2026-12-02
+- Temperatura da CPU compatível com mais PCs (LibreHardwareMonitor 0.9.6, driver PawnIO e avisos na tela explicando a falta de leitura).
+- Observação: esta versão saiu sem o `cofre-host.exe` e a extensão.
+
+## 0.11.7 — 2026-12-01
+- **WR Cofre** (senhas e notas criptografadas) e extensão de navegador com pareamento por código.
+
+## 0.11.5 — 2026-11-27
+- Corrigido travamento da abertura em 100% com o overlay ligado.
+
+## 0.11.0 — 2026-11-26
+- Janela e splash sem moldura nativa duplicada, overlay que não minimiza mais o jogo, overlay preso à tela do jogo e gráfico de frametime contínuo.
+
+## 0.10.x
+- Novos widgets, WR Clipe, atalhos globais configuráveis, inicialização com o Windows pelo Agendador de Tarefas e perfis de layout no WR Skin.

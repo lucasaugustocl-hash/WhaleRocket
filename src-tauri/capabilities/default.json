@@ -1,0 +1,28 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for all Whale Rocket windows including widgets, overlay, and tray",
+  "windows": [
+    "main",
+    "live-overlay",
+    "tray-notice",
+    "tray-menu",
+    "rocket-wallpaper",
+    "wr-gaming-overlay",
+    "wr-palette",
+    "rocket-boot",
+    "widget-*"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-outer-position",
+    "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close",
+    "opener:default"
+  ]
+}

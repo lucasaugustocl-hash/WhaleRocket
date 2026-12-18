@@ -1,0 +1,56 @@
+# Dependências e compilação
+node_modules/
+/dist/
+dist-ssr/
+target/
+*.local
+
+# Instaladores e pacotes gerados (vão nas Releases do GitHub, nunca no código)
+/dist-installer/
+setup-wizard/src-tauri/src/payload.zip
+/extension/dist/
+
+# Programas de terceiros: o script scripts/baixar-binarios.ps1 baixa e confere o SHA256
+src-tauri/resources/video/ffmpeg.exe
+src-tauri/resources/drivers/PawnIO_setup.exe
+
+# Segredos: nunca versionar
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+keystore.properties
+
+# Gerados pelo Tauri
+/src-tauri/gen/schemas
+/setup-wizard/src-tauri/gen/schemas
+
+# Registros e temporários
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Instruções internas de trabalho (não fazem parte do projeto público)
+/GEMINI.md
+/AGENTS.md
+/docs/SUGESTOES-*.md
+/connect/PLANO-*.md
+
+# Editores e sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+/docs/wr-skin/

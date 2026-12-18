@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Instalador — Whale Rocket Suite v0.11.15 Beta</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg-shell: rgba(12, 13, 18, 0.84);
+        --bg-card: rgba(255, 255, 255, 0.04);
+        --bg-card-hover: rgba(255, 255, 255, 0.068);
+        --bg-input: rgba(8, 9, 14, 0.56);
+        --border-subtle: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.15);
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent: #22c55e;
+        --accent-hover: #4ade80;
+        --accent-text: #86efac;
+        --danger: #fda4af;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        color: var(--text-primary);
+        font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .shell {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(90% 55% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 72%),
+          var(--bg-shell);
+        border: 1px solid var(--border-subtle);
+        overflow: hidden;
+      }
+
+      /* ---------------- Barra de Título Limpa ---------------- */
+      .titlebar {
+        height: 40px;
+        padding: 0 10px 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+        cursor: move;
+        flex-shrink: 0;
+      }
+
+      .title-text {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+        letter-spacing: 0.01em;
+      }
+
+      .win-controls {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+
+      .win-btn {
+        width: 30px;
+        height: 28px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .win-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-primary);
+      }
+
+      .win-btn.close:hover {
+        background: rgba(244, 63, 94, 0.82);
+        color: #ffffff;
+      }
+
+      /* ---------------- Páginas ---------------- */
+      .page {
+        flex: 1;
+        padding: 24px 32px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 0;
+        animation: fadeIn 180ms ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ---------------- Tela 1: Boas-vindas ---------------- */
+      .welcome-center {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 14px;
+        padding: 0 28px;
+      }
+
+      .logo-hero {
+        height: 70px;
+        width: auto;
+        object-fit: contain;
+        filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.42));
+      }
+
+      .logo-md {
+        height: 52px;
+        width: auto;
+        object-fit: contain;
+        opacity: 0.94;
+      }
+
+      .page-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--text-primary);
+        letter-spacing: -0.02em;
+      }
+
+      .page-sub {
+        font-size: 13px;
+        color: var(--text-muted);
+        line-height: 1.58;
+        max-width: 470px;
+      }
+
+      .page-sub strong {
+        color: var(--text-secondary);
+        font-weight: 600;
+      }
+
+      .pillars {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .pillar {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .pillar svg {
+        width: 13px;
+        height: 13px;
+        color: var(--text-muted);
+      }
+
+      /* ---------------- Tela 2: Opções & Complementos ---------------- */
+      .step-head {
+        margin-bottom: 14px;
+      }
+
+      .step-head h2 {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--text-primary);
+        letter-spacing: -0.01em;
+      }
+
+      .step-head p {
+        margin-top: 3px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .options-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 13px;
+        padding: 13px 15px;
+      }
+
+      .card-label {
+        font-size: 10.5px;
+        font-weight: 650;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+      }
+
+      .path-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .path-box {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        color: var(--text-secondary);
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 9px;
+        padding: 8px 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .toggle-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      }
+
+      .toggle-row:first-child {
+        padding-top: 2px;
+      }
+
+      .toggle-row:last-child {
+        padding-bottom: 2px;
+        border-bottom: 0;
+      }
+
+      .toggle-info {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .toggle-ico {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .toggle-ico svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .toggle-copy {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .toggle-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .tag-subtle {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 1.5px 7px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text-muted);
+      }
+
+      .toggle-desc {
+        margin-top: 2px;
+        font-size: 11px;
+        color: var(--text-muted);
+        line-height: 1.38;
+      }
+
+      /* Controle deslizante oficial WrToggleSwitch */
+      .wr-switch {
+        position: relative;
+        width: 40px;
+        height: 22px;
+        padding: 0;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: rgba(255, 255, 255, 0.07);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+      }
+
+      .wr-switch[aria-checked="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        box-shadow: 0 0 12px rgba(34, 197, 94, 0.34);
+      }
+
+      .wr-switch-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .wr-switch[aria-checked="true"] .wr-switch-thumb {
+        transform: translateX(18px);
+      }
+
+      /* ---------------- Tela 3: Instalando ---------------- */
+      .install-center {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        text-align: center;
+      }
+
+      .progress-wrap {
+        width: 100%;
+        max-width: 460px;
+      }
+
+      .progress-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 10px;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.09);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 10%;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+        transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .tip-text {
+        font-size: 12px;
+        color: var(--text-muted);
+        max-width: 440px;
+        line-height: 1.55;
+      }
+
+      .tip-text strong {
+        color: var(--text-secondary);
+        font-weight: 600;
+      }
+
+      /* ---------------- Tela 4: Concluído & Vitrine ---------------- */
+      .done-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .done-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(34, 197, 94, 0.14);
+        border: 1px solid rgba(34, 197, 94, 0.38);
+        color: var(--accent-hover);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .done-badge svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 7px;
+      }
+
+      .feat-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 9px 11px;
+        border-radius: 11px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .feat-ico {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.055);
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+
+      .feat-ico svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .feat-name {
+        font-size: 11.5px;
+        font-weight: 650;
+        color: var(--text-primary);
+      }
+
+      .feat-desc {
+        margin-top: 1.5px;
+        font-size: 10.5px;
+        color: var(--text-muted);
+        line-height: 1.32;
+      }
+
+      .addons-bar {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .addons-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .addons-head span {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+
+      .addons-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .addon-btn {
+        flex: 1;
+        min-width: 190px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 7px 11px;
+        border-radius: 9px;
+        border: 1px solid var(--border-strong);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .addon-btn:hover {
+        background: rgba(255, 255, 255, 0.10);
+      }
+
+      .addon-btn svg {
+        width: 14px;
+        height: 14px;
+        color: var(--accent-text);
+      }
+
+      .cofre-guide {
+        font-size: 10.5px;
+        color: var(--text-muted);
+        line-height: 1.4;
+        padding-top: 4px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .cofre-guide strong {
+        color: var(--text-secondary);
+      }
+
+      /* ---------------- Rodapé e Botões ---------------- */
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.055);
+        flex-shrink: 0;
+      }
+
+      .footer-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .step-pill {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .foot-note {
+        font-size: 11px;
+        color: #64748b;
+      }
+
+      .btn-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn-primary {
+        border: none;
+        background: var(--accent);
+        color: #052e16;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 9px 20px;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(34, 197, 94, 0.24);
+        transition: background-color 140ms ease, transform 130ms ease;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.98);
+      }
+
+      .btn-secondary {
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-secondary);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 15px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.10);
+        border-color: var(--border-strong);
+        color: var(--text-primary);
+      }
+
+      :where(button):focus-visible {
+        outline: 2px solid var(--accent-hover);
+        outline-offset: 2px;
+      }
+
+      .error-box {
+        background: rgba(244, 63, 94, 0.12);
+        border: 1px solid rgba(244, 63, 94, 0.34);
+        color: var(--danger);
+        font-size: 11.5px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        display: none;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="titlebar" id="titlebar">
+        <span class="title-text" id="titleLabel">Whale Rocket Suite</span>
+        <div class="win-controls">
+          <button class="win-btn" id="btnMin" title="Minimizar" type="button">—</button>
+          <button class="win-btn close" id="btnClose" title="Fechar" type="button">✕</button>
+        </div>
+      </div>
+
+      <!-- ETAPA 1: BOAS-VINDAS -->
+      <div class="page" id="stepWelcome">
+        <div class="welcome-center">
+          <img src="logo.png" alt="Whale Rocket Suite" class="logo-hero" draggable="false" />
+          <h1 class="page-title" id="welcomeTitle">Bem-vindo ao Whale Rocket Suite</h1>
+          <p class="page-sub" id="welcomeSub">
+            Este assistente prepara o <strong>Whale Rocket Suite</strong> no seu computador — uma central leve e
+            unificada para cuidar da saúde do PC, otimizar jogos, proteger senhas localmente e acompanhar tudo pelo
+            celular.
+          </p>
+          <div class="pillars">
+            <span class="pillar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+              Monitoramento &amp; Saúde
+            </span>
+            <span class="pillar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>
+              Jogos, Live &amp; Skin
+            </span>
+            <span class="pillar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              WR Cofre &amp; WR Connect
+            </span>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="footer-left">
+            <span class="step-pill">Etapa 1 de 4</span>
+            <span class="foot-note">Versão 0.11.15 Beta</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn-primary" id="btnNextToOptions" type="button">Continuar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ETAPA 2: OPÇÕES E COMPLEMENTOS -->
+      <div class="page hidden" id="stepOptions">
+        <div>
+          <div class="step-head">
+            <h2 id="optionsTitle">Configuração e Complementos</h2>
+            <p id="optionsSub">Escolha a pasta de destino e os complementos que deseja preparar.</p>
+          </div>
+
+          <div class="options-stack">
+            <div class="card">
+              <div class="card-label" id="pathFieldLabel">Pasta de instalação</div>
+              <div class="path-row">
+                <div class="path-box" id="installPathDisplay">C:\Program Files\Whale Rocket Suite</div>
+                <button class="btn-secondary" id="btnPickDir" type="button">Alterar</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-label">Sistema</div>
+              <div class="toggle-list">
+                <div class="toggle-row">
+                  <div class="toggle-copy">
+                    <div class="toggle-title">Criar atalho na Área de Trabalho</div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="wr-switch"
+                    id="swDesktop"
+                    aria-checked="true"
+                    aria-label="Criar atalho na Área de Trabalho"
+                  >
+                    <span class="wr-switch-thumb"></span>
+                  </button>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-copy">
+                    <div class="toggle-title">Iniciar automaticamente com o Windows</div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="wr-switch"
+                    id="swAutoStart"
+                    aria-checked="false"
+                    aria-label="Iniciar automaticamente com o Windows"
+                  >
+                    <span class="wr-switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-label">Complementos Opcionais</div>
+              <div class="toggle-list">
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="12" cy="12" r="2"/><path d="m7.9 7.9 2.7 2.7"/><path d="m13.4 10.6 2.7-2.7"/><path d="m7.9 16.1 2.7-2.7"/><path d="m13.4 13.4 2.7 2.7"/></svg>
+                    </div>
+                    <div class="toggle-copy">
+                      <div class="toggle-title">
+                        WR Cofre para Navegadores
+                        <span class="tag-subtle">Chrome · Edge · Brave · Firefox</span>
+                      </div>
+                      <div class="toggle-desc">
+                        Instala o conector local seguro e registra a extensão de senhas automaticamente.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="wr-switch"
+                    id="swCofreExt"
+                    aria-checked="true"
+                    aria-label="Instalar complemento WR Cofre para Navegadores"
+                  >
+                    <span class="wr-switch-thumb"></span>
+                  </button>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                    </div>
+                    <div class="toggle-copy">
+                      <div class="toggle-title">
+                        WR Connect (Celular Android)
+                        <span class="tag-subtle">Rede local segura</span>
+                      </div>
+                      <div class="toggle-desc">
+                        Exibe o atalho direto de pareamento por QR Code ao concluir para acompanhar e controlar o PC.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="wr-switch"
+                    id="swConnect"
+                    aria-checked="true"
+                    aria-label="Preparar atalho de pareamento do WR Connect"
+                  >
+                    <span class="wr-switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="error-box" id="errBox"></div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="footer-left">
+            <span class="step-pill">Etapa 2 de 4</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn-secondary" id="btnBackToWelcome" type="button">Voltar</button>
+            <button class="btn-primary" id="btnInstall" type="button">Instalar Agora</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ETAPA 3: INSTALANDO -->
+      <div class="page hidden" id="stepInstalling">
+        <div class="install-center">
+          <img src="logo.png" alt="Whale Rocket Suite" class="logo-md" draggable="false" />
+          <div class="progress-wrap">
+            <div class="progress-head">
+              <span id="progStatus">Preparando instalação...</span>
+              <span id="progPct" style="font-weight: 700; color: var(--text-primary);">10%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progFill"></div>
+            </div>
+          </div>
+          <p class="tip-text" id="installTip">
+            Dica: pressione <strong>AltGr + F12</strong> durante seus jogos para abrir ou esconder o WR Overlay.
+          </p>
+        </div>
+
+        <div class="footer">
+          <div class="footer-left">
+            <span class="step-pill">Etapa 3 de 4</span>
+            <span class="foot-note">Aguarde alguns segundos...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ETAPA 4: CONCLUÍDO, VITRINE E ATIVAÇÃO RÁPIDA -->
+      <div class="page hidden" id="stepDone">
+        <div>
+          <div class="done-header">
+            <div class="done-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <div>
+              <h2 id="doneTitle" style="font-size: 16.5px; font-weight: 700; color: var(--text-primary);">
+                Instalação concluída!
+              </h2>
+              <p id="doneSub" style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                Conheça todas as ferramentas disponíveis no Whale Rocket Suite:
+              </p>
+            </div>
+          </div>
+
+          <div class="features-grid">
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR Sonar &amp; Saúde</div>
+                <div class="feat-desc">CPU, GPU, temperaturas (PawnIO), limpeza segura e otimização.</div>
+              </div>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="12" cy="12" r="2"/><path d="m7.9 7.9 2.7 2.7"/><path d="m13.4 10.6 2.7-2.7"/><path d="m7.9 16.1 2.7-2.7"/><path d="m13.4 13.4 2.7 2.7"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR Cofre</div>
+                <div class="feat-desc">Cofre de senhas 100% offline com extensão para navegadores.</div>
+              </div>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR Connect</div>
+                <div class="feat-desc">Monitore e controle seu PC pelo celular na rede local via QR Code.</div>
+              </div>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR Gaming &amp; Overlay</div>
+                <div class="feat-desc">Modo Gamer reversível e HUD de FPS/frametime sem interferir em anti-cheat.</div>
+              </div>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR Skin &amp; Rocket Boot</div>
+                <div class="feat-desc">Widgets na área de trabalho, wallpapers 4K e inicialização personalizada.</div>
+              </div>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR UpApps</div>
+                <div class="feat-desc">Atualização centralizada de programas e drivers críticos estáveis.</div>
+              </div>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR Live</div>
+                <div class="feat-desc">Prints, gravação em MP4, leitura de texto da tela e transmissão ao vivo.</div>
+              </div>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              </div>
+              <div>
+                <div class="feat-name">WR Palette, Clipe &amp; Awake</div>
+                <div class="feat-desc">Busca rápida, histórico da área de transferência e modos de ambiente.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="addons-bar hidden" id="addonsBar">
+            <div class="addons-head">
+              <span>Ativação rápida dos complementos</span>
+              <span id="addonFeedback" style="color: var(--accent-text); font-weight: 500;"></span>
+            </div>
+            <div class="addons-actions">
+              <button class="addon-btn hidden" id="btnActivateCofre" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                Ativar extensão WR Cofre
+              </button>
+              <button class="addon-btn hidden" id="btnOpenConnect" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                Configurar WR Connect (QR Code)
+              </button>
+            </div>
+            <div class="cofre-guide hidden" id="cofreGuide">
+              Pasta da extensão aberta e endereço <strong>chrome://extensions</strong> copiado. No Chrome, Edge ou
+              Brave: ative o <strong>Modo do desenvolvedor</strong> → <strong>Carregar sem compactação</strong> →
+              selecione a pasta aberta.
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="footer-left">
+            <span class="step-pill">Etapa 4 de 4</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn-secondary" id="btnFinishClose" type="button">Fechar</button>
+            <button class="btn-primary" id="btnLaunch" type="button">Abrir Whale Rocket Suite</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const invoke = window.__TAURI__.core.invoke;
+      const listen = window.__TAURI__.event.listen;
+      const currentWin = window.__TAURI__.window.getCurrentWindow();
+
+      let installDir = "C:\\Program Files\\Whale Rocket Suite";
+      let installedExePath = "";
+      let isUpdateMode = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      const switchState = {
+        swDesktop: true,
+        swAutoStart: false,
+        swCofreExt: true,
+        swConnect: true,
+      };
+
+      Object.keys(switchState).forEach((id) => {
+        const el = $(id);
+        el.addEventListener("click", () => {
+          switchState[id] = !switchState[id];
+          el.setAttribute("aria-checked", switchState[id] ? "true" : "false");
+        });
+      });
+
+      function showPage(pageId) {
+        ["stepWelcome", "stepOptions", "stepInstalling", "stepDone"].forEach((id) => {
+          $(id).classList.toggle("hidden", id !== pageId);
+        });
+      }
+
+      function renderProgress(pct) {
+        const safe = Math.max(0, Math.min(100, Math.round(pct)));
+        $("progPct").textContent = safe + "%";
+        $("progFill").style.width = safe + "%";
+      }
+      renderProgress(10);
+
+      const TIPS = [
+        "Dica: pressione <strong>AltGr + F12</strong> durante seus jogos para abrir ou esconder o WR Overlay.",
+        "Dica: no <strong>WR Cofre</strong>, todas as senhas ficam criptografadas apenas no seu computador.",
+        "Dica: use o <strong>WR Connect</strong> para acompanhar temperaturas e controlar o PC pelo celular na rede local.",
+        "Dica: aperte <strong>Ctrl + Alt + F9</strong> para começar ou parar uma gravação de vídeo.",
+      ];
+      let tipIdx = 0;
+      setInterval(() => {
+        if (!$("stepInstalling").classList.contains("hidden")) {
+          tipIdx = (tipIdx + 1) % TIPS.length;
+          $("installTip").innerHTML = TIPS[tipIdx];
+        }
+      }, 2800);
+
+      const triggerDrag = (e) => {
+        if (e.button === 0 && !e.target.closest("button, input, label, a, .path-box")) {
+          e.preventDefault();
+          invoke("start_window_drag").catch(() => {
+            currentWin.startDragging().catch(() => {});
+          });
+        }
+      };
+      $("titlebar").addEventListener("mousedown", triggerDrag);
+      document.querySelector(".shell").addEventListener("mousedown", triggerDrag);
+
+      $("btnMin").onclick = () => currentWin.minimize().catch(() => {});
+      $("btnClose").onclick = () => currentWin.close().catch(() => {});
+      $("btnFinishClose").onclick = () => currentWin.close().catch(() => {});
+
+      $("btnNextToOptions").onclick = () => showPage("stepOptions");
+      $("btnBackToWelcome").onclick = () => showPage("stepWelcome");
+
+      async function initInstallerMode() {
+        try {
+          const existing = await invoke("detect_existing_install");
+          if (existing && existing.isInstalled && existing.installDir) {
+            isUpdateMode = true;
+            installDir = existing.installDir;
+            $("installPathDisplay").textContent = installDir;
+            $("installPathDisplay").title = installDir;
+            $("welcomeTitle").textContent = "Atualizar Whale Rocket Suite";
+            $("welcomeSub").innerHTML =
+              "Encontramos uma instalação existente neste computador. Vamos atualizar o <strong>Whale Rocket Suite</strong> preservando seus temas, widgets, cofre e configurações.";
+            $("optionsTitle").textContent = "Opções de Atualização";
+            $("optionsSub").textContent = "Confirme a pasta existente e os complementos desejados.";
+            $("pathFieldLabel").textContent = "Instalação existente";
+            $("btnPickDir").classList.add("hidden");
+            $("btnInstall").textContent = "Atualizar Agora";
+            $("progStatus").textContent = "Preparando atualização...";
+            $("doneTitle").textContent = "Atualização concluída!";
+            $("doneSub").textContent = "Tudo atualizado preservando suas configurações e dados.";
+            return;
+          }
+        } catch {}
+
+        try {
+          const dir = await invoke("get_default_install_dir");
+          if (dir) {
+            installDir = dir;
+            $("installPathDisplay").textContent = dir;
+            $("installPathDisplay").title = dir;
+          }
+        } catch {}
+      }
+
+      initInstallerMode();
+
+      listen("install-progress", (ev) => {
+        const p = ev.payload || {};
+        if (typeof p.percent === "number") renderProgress(p.percent);
+        if (p.message) $("progStatus").textContent = p.message;
+      }).catch(() => {});
+
+      $("btnPickDir").onclick = async () => {
+        try {
+          const picked = await invoke("pick_install_dir", { currentDir: installDir });
+          if (picked) {
+            installDir = picked;
+            $("installPathDisplay").textContent = picked;
+            $("installPathDisplay").title = picked;
+          }
+        } catch {}
+      };
+
+      $("btnInstall").onclick = async () => {
+        $("errBox").style.display = "none";
+        showPage("stepInstalling");
+
+        try {
+          const exePath = await invoke("run_installation", {
+            installDir,
+            createDesktopShortcut: switchState.swDesktop,
+            enableAutoStart: switchState.swAutoStart,
+            installCofreExtension: switchState.swCofreExt,
+            isUpdate: isUpdateMode,
+          });
+          installedExePath = exePath;
+          renderProgress(100);
+
+          const showCofre = switchState.swCofreExt;
+          const showConnect = switchState.swConnect;
+          $("btnActivateCofre").classList.toggle("hidden", !showCofre);
+          $("btnOpenConnect").classList.toggle("hidden", !showConnect);
+          $("addonsBar").classList.toggle("hidden", !showCofre && !showConnect);
+          $("cofreGuide").classList.add("hidden");
+          $("addonFeedback").textContent = "";
+
+          showPage("stepDone");
+        } catch (err) {
+          showPage("stepOptions");
+          $("errBox").textContent =
+            typeof err === "string" ? err : err?.message || "Erro na instalação.";
+          $("errBox").style.display = "block";
+        }
+      };
+
+      $("btnActivateCofre").onclick = async () => {
+        try {
+          await invoke("open_cofre_extension_folder", { installDir, browserKind: "chromium" });
+          try {
+            await navigator.clipboard.writeText("chrome://extensions");
+          } catch {}
+          $("cofreGuide").classList.remove("hidden");
+          $("addonFeedback").textContent = "Pasta aberta · chrome://extensions copiado";
+        } catch (err) {
+          $("addonFeedback").textContent = typeof err === "string" ? err : "Não foi possível abrir a pasta.";
+        }
+      };
+
+      $("btnOpenConnect").onclick = async () => {
+        try {
+          await invoke("launch_installed_app", { exePath: installedExePath, section: "connect" });
+        } finally {
+          currentWin.close().catch(() => {});
+        }
+      };
+
+      $("btnLaunch").onclick = async () => {
+        try {
+          await invoke("launch_installed_app", { exePath: installedExePath, section: null });
+        } finally {
+          currentWin.close().catch(() => {});
+        }
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+[package]
+name = "cofre-host"
+version = "0.1.0"
+description = "Ponte das mensagens nativas do navegador para o WR Cofre (Whale Rocket)"
+authors = ["Whale Rocket"]
+license = "GPL-3.0-or-later"
+edition = "2024"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

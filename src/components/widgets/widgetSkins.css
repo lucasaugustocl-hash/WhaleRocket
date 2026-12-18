@@ -1,0 +1,58 @@
+/* Os três estilos dos Rocket Widgets. As cores vêm de widgetSkins.ts; aqui ficam forma e fonte. */
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/sora";
+
+.wr-skin { width: 100%; height: 100%; }
+.wr-skin-glass { font-family: "Outfit Variable", "Segoe UI", sans-serif; }
+.wr-skin-gamer { font-family: Bahnschrift, "Segoe UI", sans-serif; }
+.wr-skin-blocks { font-family: "Sora Variable", "Segoe UI", sans-serif; letter-spacing: -0.015em; }
+
+/* Vidro fumê */
+.wr-skin-glass > div:not(.rounded-full) { border-radius: 24px; }
+
+/* Gamer: HUD tático (cantoneiras, números monoespaçados, uma cor) */
+.wr-skin-gamer > div { border-radius: 4px !important; }
+.wr-skin-gamer:not([data-nobg]) > div { position: relative; }
+.wr-skin-gamer:not([data-nobg]) > div::before,
+.wr-skin-gamer:not([data-nobg]) > div::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--sk-a);
+  pointer-events: none;
+}
+.wr-skin-gamer:not([data-nobg]) > div::before { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.wr-skin-gamer:not([data-nobg]) > div::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.wr-skin-gamer button[class*="rounded"],
+.wr-skin-gamer [class*="rounded-xl"],
+.wr-skin-gamer [class*="rounded-2xl"],
+.wr-skin-gamer [class*="rounded-\["] > div[class*="rounded"] { border-radius: 3px; }
+.wr-skin-gamer span[class*="text-[11px]"][class*="font-bold"],
+.wr-skin-gamer span[class*="text-xs"][class*="font-bold"] {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.wr-skin-gamer :is([class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"]) {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.wr-skin-gamer :is(.h-1, .h-1\.5, .h-2, .h-2\.5),
+.wr-skin-gamer :is(.h-1, .h-1\.5, .h-2, .h-2\.5) > *,
+.wr-skin-gamer > div div[class*="overflow-hidden"][class*="rounded-full"] { border-radius: 0; }
+.wr-skin-gamer:is([data-widget="env-modes"], [data-widget="app-shortcuts"]) span { letter-spacing: normal; }
+
+/* Blocos */
+.wr-skin-blocks > div:not(.rounded-full) { border-radius: 28px; }
+.wr-skin-blocks:not([data-nobg]) > div { background-image: var(--sk-grad, none); }
+.wr-skin-blocks :is([class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"]) {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.wr-skin-blocks[data-solid] svg:is([style*="color"], [class*="text-"]) { color: #fff !important; }
+.wr-skin-blocks[data-widget="quick-cleaner"] p { white-space: normal; }
+.wr-skin-gamer[data-widget="monitor-all"] svg.-rotate-90 {
+  -webkit-mask: repeating-conic-gradient(#000 0 7deg, transparent 7deg 10deg);
+  mask: repeating-conic-gradient(#000 0 7deg, transparent 7deg 10deg);
+}
