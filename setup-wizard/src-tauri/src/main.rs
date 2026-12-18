@@ -317,9 +317,9 @@ async fn run_installation(
             &app_clone,
             28,
             if updating {
-                "Preparando atualização para Whale Rocket Suite v0.11.15 Beta..."
+                "Preparando atualização para Whale Rocket Suite v0.11.16 Beta..."
             } else {
-                "Preparando pacote Whale Rocket Suite v0.11.15 Beta..."
+                "Preparando pacote Whale Rocket Suite v0.11.16 Beta..."
             },
         );
         let temp_zip = std::env::temp_dir().join(format!(
@@ -563,7 +563,7 @@ $smLnk = $ws.CreateShortcut((Join-Path $smFolder 'Whale Rocket Suite.lnk'))
 $smLnk.TargetPath = $exe
 $smLnk.WorkingDirectory = $dir
 $smLnk.IconLocation = "$exe,0"
-$smLnk.Description = 'Whale Rocket Suite v0.11.15 Beta'
+$smLnk.Description = 'Whale Rocket Suite v0.11.16 Beta'
 $smLnk.Save()
 
 $uninstLnk = $ws.CreateShortcut((Join-Path $smFolder 'Desinstalar Whale Rocket Suite.lnk'))
@@ -581,7 +581,7 @@ if ({}) {{
   $dLnk.TargetPath = $exe
   $dLnk.WorkingDirectory = $dir
   $dLnk.IconLocation = "$exe,0"
-  $dLnk.Description = 'Whale Rocket Suite v0.11.15 Beta'
+  $dLnk.Description = 'Whale Rocket Suite v0.11.16 Beta'
   $dLnk.Save()
 }}
 
@@ -620,7 +620,7 @@ $sizeBytes = (Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction Silent
 $estKb = [int][Math]::Max(1024, [Math]::Round($sizeBytes / 1024))
 New-Item -Path $regPath -Force | Out-Null
 Set-ItemProperty -Path $regPath -Name 'DisplayName' -Value 'Whale Rocket Suite (Beta)' -Force
-Set-ItemProperty -Path $regPath -Name 'DisplayVersion' -Value '0.11.15 Beta' -Force
+Set-ItemProperty -Path $regPath -Name 'DisplayVersion' -Value '0.11.16 Beta' -Force
 Set-ItemProperty -Path $regPath -Name 'Publisher' -Value 'Whale Rocket' -Force
 Set-ItemProperty -Path $regPath -Name 'InstallLocation' -Value $dir -Force
 Set-ItemProperty -Path $regPath -Name 'DisplayIcon' -Value "$exe,0" -Force
