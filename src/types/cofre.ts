@@ -4,6 +4,7 @@ export interface CofreStatus {
   exists: boolean;
   unlocked: boolean;
   hasRecovery: boolean;
+  bioEnabled: boolean;
   itemCount: number;
   autolockMinutes: number;
 }

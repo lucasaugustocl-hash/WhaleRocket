@@ -92,8 +92,13 @@ export function Sidebar({ active, onSelect, theme }: SidebarProps) {
               <span className="text-[var(--text-primary)]">WHALE</span>
               <span className="text-[#76c043]">ROCKET</span>
             </div>
-            <div className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] opacity-85">
-              SUITE
+            <div className="mt-1 flex items-center gap-1.5 leading-none">
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] opacity-85">
+                SUITE
+              </span>
+              <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.12em] text-[var(--accent-green-text)]">
+                BETA
+              </span>
             </div>
           </div>
         </button>

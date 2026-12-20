@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import {
   Check,
   Copy,
+  Fingerprint,
   KeyRound,
   Loader2,
   Lock,
@@ -40,7 +41,7 @@ export function WrCofre({ theme }: WrCofreProps) {
     try {
       setStatus(await invoke<CofreStatus>("cofre_status"));
     } catch {
-      setStatus({ exists: false, unlocked: false, hasRecovery: false, itemCount: 0, autolockMinutes: 5 });
+      setStatus({ exists: false, unlocked: false, hasRecovery: false, bioEnabled: false, itemCount: 0, autolockMinutes: 5 });
     }
   }, []);
 
@@ -135,7 +136,11 @@ export function WrCofre({ theme }: WrCofreProps) {
       )}
 
       {status && !pendingRecovery && status.exists && !status.unlocked && (
-        <LockedView hasRecovery={status.hasRecovery} onUnlocked={() => void refresh()} />
+        <LockedView
+          hasRecovery={status.hasRecovery}
+          bioEnabled={status.bioEnabled}
+          onUnlocked={() => void refresh()}
+        />
       )}
 
       {status && unlocked && (
@@ -308,12 +313,34 @@ function RecoveryKeyView({ recoveryKey, onDone }: { recoveryKey: string; onDone:
  * Cofre bloqueado
  * ========================================================================== */
 
-function LockedView({ hasRecovery, onUnlocked }: { hasRecovery: boolean; onUnlocked: () => void }) {
+function LockedView({
+  hasRecovery,
+  bioEnabled,
+  onUnlocked,
+}: {
+  hasRecovery: boolean;
+  bioEnabled: boolean;
+  onUnlocked: () => void;
+}) {
   const [master, setMaster] = useState("");
   const [recovery, setRecovery] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [bioBusy, setBioBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const submitBio = async () => {
+    setError(null);
+    setBioBusy(true);
+    try {
+      await invoke("cofre_unlock_bio");
+      onUnlocked();
+    } catch (err) {
+      setError(errorText(err, "Não foi possível abrir com biometria."));
+    } finally {
+      setBioBusy(false);
+    }
+  };
 
   const submit = async () => {
     setError(null);
@@ -342,9 +369,32 @@ function LockedView({ hasRecovery, onUnlocked }: { hasRecovery: boolean; onUnloc
       <div>
         <h3 className="text-base font-semibold text-[var(--text-primary)]">Cofre bloqueado</h3>
         <p className="mt-1 text-xs text-[var(--text-muted)]">
-          {useRecovery ? "Digite a sua chave de recuperação." : "Digite a sua senha mestra para abrir."}
+          {useRecovery
+            ? "Digite a sua chave de recuperação."
+            : bioEnabled
+              ? "Use o Windows Hello ou digite a sua senha mestra."
+              : "Digite a sua senha mestra para abrir."}
         </p>
       </div>
+
+      {bioEnabled && !useRecovery && (
+        <>
+          <button
+            type="button"
+            onClick={() => void submitBio()}
+            disabled={bioBusy || busy}
+            className={`${BTN_PRIMARY} w-full`}
+          >
+            {bioBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />}
+            {bioBusy ? "Aguardando Windows Hello…" : "Abrir com biometria"}
+          </button>
+          <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+            <span>ou senha mestra</span>
+            <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+          </div>
+        </>
+      )}
 
       <div className="text-left">
         {useRecovery ? (
@@ -376,8 +426,8 @@ function LockedView({ hasRecovery, onUnlocked }: { hasRecovery: boolean; onUnloc
       <button
         type="button"
         onClick={() => void submit()}
-        disabled={busy || (useRecovery ? !recovery : !master)}
-        className={`${BTN_PRIMARY} w-full`}
+        disabled={busy || bioBusy || (useRecovery ? !recovery : !master)}
+        className={`${bioEnabled && !useRecovery ? BTN_SECONDARY : BTN_PRIMARY} w-full`}
       >
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LockOpen className="h-3.5 w-3.5" />}
         {busy ? "Abrindo…" : "Abrir cofre"}

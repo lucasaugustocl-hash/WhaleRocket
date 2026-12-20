@@ -111,6 +111,7 @@ pub struct CofreStatus {
     pub exists: bool,
     pub unlocked: bool,
     pub has_recovery: bool,
+    pub bio_enabled: bool,
     pub item_count: usize,
     pub autolock_minutes: u32,
 }
@@ -370,6 +371,144 @@ fn open_with_master(bytes: &[u8], master: &str) -> Result<OpenVault, String> {
     let key = unwrap_key(&header.wrap_pw, &kek)?;
     let items = open_body(bytes, hlen, &key)?;
     Ok(OpenVault { key, header, items })
+}
+
+fn open_with_key(bytes: &[u8], key: Zeroizing<[u8; KEY_LEN]>) -> Result<OpenVault, String> {
+    let (header, hlen) = parse_header(bytes)?;
+    let items = open_body(bytes, hlen, &key)?;
+    Ok(OpenVault { key, header, items })
+}
+
+/* ============================================================================
+ * Abertura com biometria (Windows Hello + chave protegida por DPAPI)
+ * ========================================================================== */
+
+fn bio_key_path() -> PathBuf {
+    data_dir().join("cofre_bio.bin")
+}
+
+fn bio_enabled() -> bool {
+    bio_key_path().exists()
+}
+
+fn clear_bio_key() {
+    let _ = std::fs::remove_file(bio_key_path());
+}
+
+fn save_bio_key(key: &[u8; KEY_LEN]) -> Result<(), String> {
+    let blob = crate::cofre_bridge::dpapi_protect(key)
+        .ok_or_else(|| "Não foi possível proteger a chave com o Windows.".to_string())?;
+    let path = bio_key_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = path.with_extension("bin.tmp");
+    std::fs::write(&tmp, blob).map_err(|_| "Não foi possível salvar a configuração de biometria.".to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|_| "Não foi possível salvar a configuração de biometria.".to_string())?;
+    Ok(())
+}
+
+fn load_bio_key() -> Result<Zeroizing<[u8; KEY_LEN]>, String> {
+    let blob = std::fs::read(bio_key_path())
+        .map_err(|_| "A abertura com biometria não está ativada neste computador.".to_string())?;
+    let plain = Zeroizing::new(
+        crate::cofre_bridge::dpapi_unprotect(&blob)
+            .ok_or_else(|| "Não foi possível ler a chave de biometria. Entre com a senha mestra.".to_string())?,
+    );
+    if plain.len() != KEY_LEN {
+        return Err("Chave de biometria inválida. Entre com a senha mestra.".to_string());
+    }
+    let mut key = Zeroizing::new([0u8; KEY_LEN]);
+    key.copy_from_slice(&plain);
+    Ok(key)
+}
+
+#[cfg(target_os = "windows")]
+fn run_winrt_hello_script(script: &str) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let out = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|_| "Não foi possível consultar o Windows Hello.".to_string())?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn windows_hello_available() -> bool {
+    let script = r#"
+try {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
+  })[0]
+  Function Await($WinRtTask, $ResultType) {
+    $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+    $netTask = $asTask.Invoke($null, @($WinRtTask))
+    $netTask.Wait(-1) | Out-Null
+    $netTask.Result
+  }
+  [Windows.Security.Credentials.UI.UserConsentVerifier,Windows.Security.Credentials.UI,ContentType=WindowsRuntime] | Out-Null
+  $op = [Windows.Security.Credentials.UI.UserConsentVerifier]::CheckAvailabilityAsync()
+  $res = Await $op ([Windows.Security.Credentials.UI.UserConsentVerifierAvailability])
+  Write-Output $res.ToString()
+} catch {
+  Write-Output 'Unavailable'
+}
+"#;
+    run_winrt_hello_script(script)
+        .map(|s| s.eq_ignore_ascii_case("Available"))
+        .unwrap_or(false)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn windows_hello_available() -> bool {
+    false
+}
+
+#[cfg(target_os = "windows")]
+fn windows_hello_verify(prompt: &str) -> Result<(), String> {
+    let safe_prompt = prompt.replace('\'', "''");
+    let script = format!(
+        r#"
+try {{
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {{
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
+  }})[0]
+  Function Await($WinRtTask, $ResultType) {{
+    $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+    $netTask = $asTask.Invoke($null, @($WinRtTask))
+    $netTask.Wait(-1) | Out-Null
+    $netTask.Result
+  }}
+  [Windows.Security.Credentials.UI.UserConsentVerifier,Windows.Security.Credentials.UI,ContentType=WindowsRuntime] | Out-Null
+  $op = [Windows.Security.Credentials.UI.UserConsentVerifier]::RequestVerificationAsync('{safe_prompt}')
+  $res = Await $op ([Windows.Security.Credentials.UI.UserConsentVerificationResult])
+  Write-Output $res.ToString()
+}} catch {{
+  Write-Output 'Error'
+}}
+"#
+    );
+    let status = run_winrt_hello_script(&script)?;
+    match status.as_str() {
+        "Verified" => Ok(()),
+        "Canceled" => Err("Verificação cancelada.".to_string()),
+        "DeviceNotPresent" | "NotConfiguredForUser" => {
+            Err("Configure o Windows Hello (digital, rosto ou PIN) nas configurações do Windows.".to_string())
+        }
+        "DeviceBusy" => Err("O leitor de biometria está ocupado. Tente novamente.".to_string()),
+        "DisabledByPolicy" => Err("O Windows Hello está desativado pelas políticas deste computador.".to_string()),
+        "RetriesExhausted" => Err("Muitas tentativas sem sucesso. Use a senha mestra.".to_string()),
+        _ => Err("Não foi possível confirmar sua identidade com o Windows Hello.".to_string()),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn windows_hello_verify(_prompt: &str) -> Result<(), String> {
+    Err("O Windows Hello só está disponível no Windows.".to_string())
 }
 
 fn open_with_recovery(bytes: &[u8], recovery_text: &str) -> Result<OpenVault, String> {
@@ -1046,6 +1185,7 @@ pub async fn cofre_status(app: tauri::AppHandle) -> Result<CofreStatus, String> 
             exists,
             unlocked,
             has_recovery,
+            bio_enabled: exists && bio_enabled(),
             item_count: g.items.len(),
             autolock_minutes: st.autolock_minutes.load(Ordering::Relaxed),
         })
@@ -1089,6 +1229,7 @@ pub async fn cofre_unlock(app: tauri::AppHandle, master: String) -> Result<Cofre
             exists: true,
             unlocked: true,
             has_recovery: g.header.as_ref().map(|h| h.recovery.is_some()).unwrap_or(false),
+            bio_enabled: bio_enabled(),
             item_count: g.items.len(),
             autolock_minutes: st.autolock_minutes.load(Ordering::Relaxed),
         })
@@ -1113,6 +1254,79 @@ pub async fn cofre_unlock_recovery(app: tauri::AppHandle, recovery_key: String) 
             exists: true,
             unlocked: true,
             has_recovery: true,
+            bio_enabled: bio_enabled(),
+            item_count: g.items.len(),
+            autolock_minutes: st.autolock_minutes.load(Ordering::Relaxed),
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cofre_bio_available() -> bool {
+    tauri::async_runtime::spawn_blocking(windows_hello_available)
+        .await
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+pub async fn cofre_enable_bio(app: tauri::AppHandle) -> Result<(), String> {
+    run_blocking(&app, |st| {
+        st.touch();
+        let key = {
+            let mut g = st.lock_inner()?;
+            let inner = require_unlocked(&mut g)?;
+            Zeroizing::new(**inner.key.as_ref().ok_or_else(|| "O cofre está bloqueado.".to_string())?)
+        };
+        if !windows_hello_available() {
+            return Err("Configure o Windows Hello (digital, rosto ou PIN) nas configurações do Windows.".to_string());
+        }
+        windows_hello_verify("Confirme sua identidade para ativar a abertura com biometria no WR Cofre.")?;
+        save_bio_key(&key)?;
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cofre_disable_bio(app: tauri::AppHandle) -> Result<(), String> {
+    run_blocking(&app, |st| {
+        st.touch();
+        clear_bio_key();
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cofre_unlock_bio(app: tauri::AppHandle) -> Result<CofreStatus, String> {
+    run_blocking(&app, |st| {
+        if !bio_enabled() {
+            return Err("A abertura com biometria não está ativada neste computador.".to_string());
+        }
+        let bytes = read_vault_file()?;
+        windows_hello_verify("Confirme sua identidade para abrir o WR Cofre.")?;
+        let key = match load_bio_key() {
+            Ok(k) => k,
+            Err(e) => {
+                clear_bio_key();
+                return Err(e);
+            }
+        };
+        let open = match open_with_key(&bytes, key) {
+            Ok(o) => o,
+            Err(_) => {
+                clear_bio_key();
+                return Err("O arquivo do cofre mudou. Entre com a senha mestra e ative a biometria novamente.".to_string());
+            }
+        };
+        install_open_vault(st, open)?;
+        let g = st.lock_inner()?;
+        Ok(CofreStatus {
+            exists: true,
+            unlocked: true,
+            has_recovery: g.header.as_ref().map(|h| h.recovery.is_some()).unwrap_or(false),
+            bio_enabled: true,
             item_count: g.items.len(),
             autolock_minutes: st.autolock_minutes.load(Ordering::Relaxed),
         })
@@ -1371,6 +1585,7 @@ pub async fn cofre_import_backup(app: tauri::AppHandle, path: String) -> Result<
         let bytes = std::fs::read(&path).map_err(|_| "Não foi possível ler o arquivo.".to_string())?;
         parse_header(&bytes)?; // só aceita arquivos de cofre válidos
         write_vault_file(&bytes)?;
+        clear_bio_key();
         st.lock_vault();
         Ok(())
     })

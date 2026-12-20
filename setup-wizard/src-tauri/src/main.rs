@@ -252,10 +252,14 @@ async fn run_installation(
     create_desktop_shortcut: bool,
     enable_auto_start: bool,
     install_cofre_extension: Option<bool>,
+    replace_windows_snipping: Option<bool>,
+    replace_windows_clipboard: Option<bool>,
     is_update: Option<bool>,
 ) -> Result<String, String> {
     let app_clone = app.clone();
     let with_cofre_ext = install_cofre_extension.unwrap_or(true);
+    let with_replace_snipping = replace_windows_snipping.unwrap_or(false);
+    let with_replace_clipboard = replace_windows_clipboard.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
         let target_dir = PathBuf::from(install_dir.trim());
         let updating = is_update.unwrap_or(false)
@@ -317,9 +321,9 @@ async fn run_installation(
             &app_clone,
             28,
             if updating {
-                "Preparando atualização para Whale Rocket Suite v0.11.16 Beta..."
+                "Preparando atualização para Whale Rocket Suite v0.11.17 Beta..."
             } else {
-                "Preparando pacote Whale Rocket Suite v0.11.16 Beta..."
+                "Preparando pacote Whale Rocket Suite v0.11.17 Beta..."
             },
         );
         let temp_zip = std::env::temp_dir().join(format!(
@@ -370,66 +374,6 @@ async fn run_installation(
 
             if !extract_out.status.success() {
                 let _ = std::fs::remove_file(&temp_zip);
-
-        // Complemento WR Cofre para navegadores: registra automaticamente o host nativo seguro
-        // (Chrome, Edge, Brave e Firefox) quando selecionado, ou remove arquivos opcionais se desmarcado.
-        if with_cofre_ext {
-            emit_prog(
-                &app_clone,
-                64,
-                "Configurando integração segura do WR Cofre para navegadores...",
-            );
-            let host_exe = target_dir.join("cofre-host.exe");
-            if host_exe.exists() {
-                let host_esc = host_exe.to_string_lossy().replace('\'', "''");
-                let cofre_reg_script = format!(
-                    r#"
-$ErrorActionPreference = 'SilentlyContinue'
-$exe = '{}'
-$dir = Join-Path $env:LOCALAPPDATA 'WhaleRocket\native-host'
-New-Item -ItemType Directory -Path $dir -Force | Out-Null
-$cPath = Join-Path $dir 'com.whalerocket.cofre.chromium.json'
-$fPath = Join-Path $dir 'com.whalerocket.cofre.firefox.json'
-$cJson = @{{
-  name = 'com.whalerocket.cofre'
-  description = 'WR Cofre (Whale Rocket)'
-  path = $exe
-  type = 'stdio'
-  allowed_origins = @('chrome-extension://dcdakhbpmhidddaeeablnpepgooodikd/')
-}} | ConvertTo-Json -Depth 4
-$fJson = @{{
-  name = 'com.whalerocket.cofre'
-  description = 'WR Cofre (Whale Rocket)'
-  path = $exe
-  type = 'stdio'
-  allowed_extensions = @('cofre@whalerocket.app')
-}} | ConvertTo-Json -Depth 4
-[System.IO.File]::WriteAllText($cPath, $cJson, [System.Text.UTF8Encoding]::new($false))
-[System.IO.File]::WriteAllText($fPath, $fJson, [System.Text.UTF8Encoding]::new($false))
-$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-$root = if ($isAdmin) {{ 'HKLM:' }} else {{ 'HKCU:' }}
-$targets = @(
-  @("$root\SOFTWARE\Google\Chrome\NativeMessagingHosts\com.whalerocket.cofre", $cPath),
-  @("$root\SOFTWARE\Microsoft\Edge\NativeMessagingHosts\com.whalerocket.cofre", $cPath),
-  @("$root\SOFTWARE\BraveSoftware\Brave-Browser\NativeMessagingHosts\com.whalerocket.cofre", $cPath),
-  @("$root\SOFTWARE\Mozilla\NativeMessagingHosts\com.whalerocket.cofre", $fPath)
-)
-foreach ($t in $targets) {{
-  New-Item -Path $t[0] -Force | Out-Null
-  Set-ItemProperty -Path $t[0] -Name '(Default)' -Value $t[1] -Force
-}}
-"#,
-                    host_esc
-                );
-                let _ = Command::new("powershell.exe")
-                    .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &cofre_reg_script])
-                    .creation_flags(CREATE_NO_WINDOW)
-                    .output();
-            }
-        } else {
-            let _ = std::fs::remove_file(target_dir.join("cofre-host.exe"));
-            let _ = std::fs::remove_dir_all(target_dir.join("extension"));
-        }
                 let err_txt = String::from_utf8_lossy(&extract_out.stderr).trim().to_string();
                 return Err(format!("Falha ao extrair arquivos: {}", err_txt));
             }
@@ -495,6 +439,88 @@ foreach ($t in $targets) {{
         } else {
             let _ = std::fs::remove_file(target_dir.join("cofre-host.exe"));
             let _ = std::fs::remove_dir_all(target_dir.join("extension"));
+        }
+
+        // Opcional: substituir a Ferramenta de Captura do Windows (tecla Print Screen) pelo WR Live.
+        if with_replace_snipping {
+            emit_prog(
+                &app_clone,
+                68,
+                "Configurando tecla Print Screen para abrir o WR Live...",
+            );
+            let snip_script = r#"
+$ErrorActionPreference = 'SilentlyContinue'
+$kbPath = 'HKCU:\Control Panel\Keyboard'
+$prev = $null
+if (Test-Path $kbPath) {
+  $p = Get-ItemProperty -Path $kbPath -Name 'PrintScreenKeyForSnippingEnabled' -ErrorAction SilentlyContinue
+  if ($null -ne $p -and $null -ne $p.PrintScreenKeyForSnippingEnabled) {
+    $prev = [int]$p.PrintScreenKeyForSnippingEnabled
+  }
+} else {
+  New-Item -Path $kbPath -Force | Out-Null
+}
+Set-ItemProperty -Path $kbPath -Name 'PrintScreenKeyForSnippingEnabled' -Value 0 -Type DWord -Force
+
+$cfgDir = Join-Path $env:APPDATA 'WhaleRocket'
+New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
+$cfgPath = Join-Path $cfgDir 'hotkeys.json'
+$cfg = @{}
+if (Test-Path $cfgPath) {
+  try {
+    $raw = Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($prop in $raw.PSObject.Properties) { $cfg[$prop.Name] = $prop.Value }
+  } catch {}
+}
+$cfg['replaceWindowsSnipping'] = $true
+if (-not $cfg.ContainsKey('prevPrintscreenSnippingValue') -or $null -eq $cfg['prevPrintscreenSnippingValue']) {
+  $cfg['prevPrintscreenSnippingValue'] = $prev
+}
+$json = $cfg | ConvertTo-Json -Depth 4
+[System.IO.File]::WriteAllText($cfgPath, $json, [System.Text.UTF8Encoding]::new($false))
+"#;
+            let _ = Command::new("powershell.exe")
+                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", snip_script])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output();
+        }
+
+        // Opcional: usar WR Palette / WR Clipe no lugar da Área de Transferência do Windows (Win + V).
+        if with_replace_clipboard {
+            let clip_script = r#"
+$ErrorActionPreference = 'SilentlyContinue'
+$clipPath = 'HKCU:\Software\Microsoft\Clipboard'
+if (-not (Test-Path $clipPath)) { New-Item -Path $clipPath -Force | Out-Null }
+$prev = $null
+try {
+  $v = Get-ItemProperty -Path $clipPath -Name 'EnableClipboardHistory' -ErrorAction SilentlyContinue
+  if ($null -ne $v -and $null -ne $v.EnableClipboardHistory) {
+    $prev = [int]$v.EnableClipboardHistory
+  }
+} catch {}
+Set-ItemProperty -Path $clipPath -Name 'EnableClipboardHistory' -Value 0 -Type DWord -Force
+
+$cfgDir = Join-Path $env:APPDATA 'WhaleRocket'
+New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
+$cfgPath = Join-Path $cfgDir 'hotkeys.json'
+$cfg = @{}
+if (Test-Path $cfgPath) {
+  try {
+    $raw = Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($prop in $raw.PSObject.Properties) { $cfg[$prop.Name] = $prop.Value }
+  } catch {}
+}
+$cfg['replaceWindowsClipboard'] = $true
+if (-not $cfg.ContainsKey('prevClipboardHistoryValue') -or $null -eq $cfg['prevClipboardHistoryValue']) {
+  $cfg['prevClipboardHistoryValue'] = $prev
+}
+$json = $cfg | ConvertTo-Json -Depth 4
+[System.IO.File]::WriteAllText($cfgPath, $json, [System.Text.UTF8Encoding]::new($false))
+"#;
+            let _ = Command::new("powershell.exe")
+                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", clip_script])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output();
         }
 
         // Driver PawnIO (assinado, compatível com Integridade da Memória): leitura da temperatura exata da CPU.
@@ -563,7 +589,7 @@ $smLnk = $ws.CreateShortcut((Join-Path $smFolder 'Whale Rocket Suite.lnk'))
 $smLnk.TargetPath = $exe
 $smLnk.WorkingDirectory = $dir
 $smLnk.IconLocation = "$exe,0"
-$smLnk.Description = 'Whale Rocket Suite v0.11.16 Beta'
+$smLnk.Description = 'Whale Rocket Suite v0.11.17 Beta'
 $smLnk.Save()
 
 $uninstLnk = $ws.CreateShortcut((Join-Path $smFolder 'Desinstalar Whale Rocket Suite.lnk'))
@@ -581,7 +607,7 @@ if ({}) {{
   $dLnk.TargetPath = $exe
   $dLnk.WorkingDirectory = $dir
   $dLnk.IconLocation = "$exe,0"
-  $dLnk.Description = 'Whale Rocket Suite v0.11.16 Beta'
+  $dLnk.Description = 'Whale Rocket Suite v0.11.17 Beta'
   $dLnk.Save()
 }}
 
@@ -620,7 +646,7 @@ $sizeBytes = (Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction Silent
 $estKb = [int][Math]::Max(1024, [Math]::Round($sizeBytes / 1024))
 New-Item -Path $regPath -Force | Out-Null
 Set-ItemProperty -Path $regPath -Name 'DisplayName' -Value 'Whale Rocket Suite (Beta)' -Force
-Set-ItemProperty -Path $regPath -Name 'DisplayVersion' -Value '0.11.16 Beta' -Force
+Set-ItemProperty -Path $regPath -Name 'DisplayVersion' -Value '0.11.17 Beta' -Force
 Set-ItemProperty -Path $regPath -Name 'Publisher' -Value 'Whale Rocket' -Force
 Set-ItemProperty -Path $regPath -Name 'InstallLocation' -Value $dir -Force
 Set-ItemProperty -Path $regPath -Name 'DisplayIcon' -Value "$exe,0" -Force

@@ -138,7 +138,7 @@ impl Default for WallpaperStoreConfig {
             master_enabled: true,
             active_item_id: None,
             paused_manually: false,
-            monitor_target: "primary".to_string(),
+            monitor_target: "all".to_string(),
             items: Vec::new(),
             playlist: WallpaperPlaylistConfig::default(),
             day_night: DayNightSchedule::default(),
@@ -519,14 +519,33 @@ fn attach_behind_desktop_icons(
         ) -> i32;
         fn GetWindowLongW(hwnd: isize, n_index: i32) -> i32;
         fn SetWindowLongW(hwnd: isize, n_index: i32, dw_new_long: i32) -> i32;
+        fn GetWindowRect(hwnd: isize, lp_rect: *mut WinRect) -> i32;
         fn GetSystemMetrics(n_index: i32) -> i32;
     }
 
+    #[repr(C)]
+    #[derive(Default, Copy, Clone)]
+    struct WinRect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+
     const SMTO_NORMAL: u32 = 0x0000;
+    const SWP_NOSIZE: u32 = 0x0001;
+    const SWP_NOMOVE: u32 = 0x0002;
     const SWP_NOACTIVATE: u32 = 0x0010;
     const SWP_FRAMECHANGED: u32 = 0x0020;
     const SWP_SHOWWINDOW: u32 = 0x0040;
+    const SWP_NOSENDCHANGING: u32 = 0x0400;
+    const GWL_STYLE: i32 = -16;
     const GWL_EXSTYLE: i32 = -20;
+    const WS_CAPTION: i32 = 0x00C0_0000;
+    const WS_THICKFRAME: i32 = 0x0004_0000;
+    const WS_MINIMIZEBOX: i32 = 0x0002_0000;
+    const WS_MAXIMIZEBOX: i32 = 0x0001_0000;
+    const WS_POPUP: i32 = -2147483648; // 0x8000_0000
     const WS_EX_TOOLWINDOW: i32 = 0x0000_0080;
     const WS_EX_NOACTIVATE: i32 = 0x0800_0000;
     const WS_EX_APPWINDOW: i32 = 0x0004_0000;
@@ -577,6 +596,13 @@ fn attach_behind_desktop_icons(
     let worker_cls = to_wide("WorkerW");
 
     unsafe {
+        // Force borderless popup style so Windows never clamps multi-monitor spans to a single display
+        let style = GetWindowLongW(hwnd, GWL_STYLE);
+        let next_style = (style & !(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)) | WS_POPUP;
+        if next_style != style {
+            let _ = SetWindowLongW(hwnd, GWL_STYLE, next_style);
+        }
+
         // Hide from Alt+Tab and prevent stealing focus
         let ex = GetWindowLongW(hwnd, GWL_EXSTYLE);
         let next_ex = (ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & !WS_EX_APPWINDOW;
@@ -593,11 +619,19 @@ fn attach_behind_desktop_icons(
         let _ = SendMessageTimeoutW(progman, 0x052C, 0xD, 0x1, SMTO_NORMAL, 500, &mut res);
         let _ = SendMessageTimeoutW(progman, 0x052C, 0, 0, SMTO_NORMAL, 500, &mut res);
 
-        // Convert screen coordinates to Progman/WorkerW local coordinates (virtual screen origin)
-        let vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
-        let vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-        let local_x = x - vx;
-        let local_y = y - vy;
+        // Convert screen coordinates to parent local coordinates using exact GetWindowRect origin
+        let to_local = |parent: isize| -> (i32, i32) {
+            let mut pr = WinRect::default();
+            if GetWindowRect(parent, &mut pr) != 0 {
+                (x - pr.left, y - pr.top)
+            } else {
+                let vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
+                let vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+                (x - vx, y - vy)
+            }
+        };
+
+        let pos_flags = SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOSENDCHANGING;
 
         // Check Windows 11 24H2+ layout first: SHELLDLL_DefView directly under Progman
         let direct_shell = FindWindowExW(progman, 0, shell_cls.as_ptr(), std::ptr::null());
@@ -606,15 +640,8 @@ fn attach_behind_desktop_icons(
         if direct_shell != 0 && direct_worker != 0 {
             // Windows 11 24H2+: place under Progman, right behind SHELLDLL_DefView and above WorkerW
             let _ = SetParent(hwnd, progman);
-            let _ = SetWindowPos(
-                hwnd,
-                direct_shell,
-                local_x,
-                local_y,
-                w,
-                h,
-                SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
-            );
+            let (local_x, local_y) = to_local(progman);
+            let _ = SetWindowPos(hwnd, direct_shell, local_x, local_y, w, h, pos_flags);
             let _ = SetWindowPos(
                 direct_worker,
                 hwnd,
@@ -622,7 +649,7 @@ fn attach_behind_desktop_icons(
                 0,
                 0,
                 0,
-                SWP_NOACTIVATE | 0x0001 | 0x0002,
+                SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOMOVE,
             );
             return;
         }
@@ -636,15 +663,8 @@ fn attach_behind_desktop_icons(
             progman
         };
         let _ = SetParent(hwnd, target_parent);
-        let _ = SetWindowPos(
-            hwnd,
-            0,
-            local_x,
-            local_y,
-            w,
-            h,
-            SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
-        );
+        let (local_x, local_y) = to_local(target_parent);
+        let _ = SetWindowPos(hwnd, 0, local_x, local_y, w, h, pos_flags);
     }
 }
 
@@ -753,7 +773,132 @@ fn detect_auto_pause_reason(_perf: &WallpaperPerformanceSettings) -> Option<Stri
     None
 }
 
+#[derive(Clone, Copy)]
+struct NativeMonitorRect {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    is_primary: bool,
+}
+
+#[cfg(target_os = "windows")]
+fn enumerate_native_monitors() -> Vec<NativeMonitorRect> {
+    #[repr(C)]
+    #[derive(Default, Copy, Clone)]
+    struct Rect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+    #[repr(C)]
+    struct MonitorInfo {
+        cb_size: u32,
+        rc_monitor: Rect,
+        rc_work: Rect,
+        dw_flags: u32,
+    }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn EnumDisplayMonitors(
+            hdc: isize,
+            lprc_clip: *const Rect,
+            lpfn_enum: unsafe extern "system" fn(isize, isize, *const Rect, isize) -> i32,
+            dw_data: isize,
+        ) -> i32;
+        fn GetMonitorInfoW(h_monitor: isize, lpmi: *mut MonitorInfo) -> i32;
+    }
+
+    const MONITORINFOF_PRIMARY: u32 = 0x1;
+
+    unsafe extern "system" fn monitor_enum_proc(
+        h_monitor: isize,
+        _hdc: isize,
+        _lprc: *const Rect,
+        dw_data: isize,
+    ) -> i32 {
+        let mut mi = MonitorInfo {
+            cb_size: std::mem::size_of::<MonitorInfo>() as u32,
+            rc_monitor: Rect::default(),
+            rc_work: Rect::default(),
+            dw_flags: 0,
+        };
+        if unsafe { GetMonitorInfoW(h_monitor, &mut mi) } != 0 {
+            let list = unsafe { &mut *(dw_data as *mut Vec<NativeMonitorRect>) };
+            let r = mi.rc_monitor;
+            let w = (r.right - r.left).max(1) as u32;
+            let h = (r.bottom - r.top).max(1) as u32;
+            list.push(NativeMonitorRect {
+                x: r.left,
+                y: r.top,
+                width: w,
+                height: h,
+                is_primary: (mi.dw_flags & MONITORINFOF_PRIMARY) != 0,
+            });
+        }
+        1
+    }
+
+    let mut out: Vec<NativeMonitorRect> = Vec::new();
+    unsafe {
+        let _ = EnumDisplayMonitors(
+            0,
+            std::ptr::null(),
+            monitor_enum_proc,
+            &mut out as *mut Vec<NativeMonitorRect> as isize,
+        );
+    }
+    // Keep primary first, then left-to-right / top-to-bottom deterministic ordering
+    out.sort_by(|a, b| {
+        b.is_primary
+            .cmp(&a.is_primary)
+            .then_with(|| a.x.cmp(&b.x))
+            .then_with(|| a.y.cmp(&b.y))
+    });
+    out
+}
+
+#[cfg(not(target_os = "windows"))]
+fn enumerate_native_monitors() -> Vec<NativeMonitorRect> {
+    Vec::new()
+}
+
 fn resolve_target_rect(app: &tauri::AppHandle, target: &str) -> (i32, i32, u32, u32) {
+    let native = enumerate_native_monitors();
+    if !native.is_empty() {
+        if target == "all" {
+            let mut min_x = i32::MAX;
+            let mut min_y = i32::MAX;
+            let mut max_x = i32::MIN;
+            let mut max_y = i32::MIN;
+            for m in &native {
+                min_x = min_x.min(m.x);
+                min_y = min_y.min(m.y);
+                max_x = max_x.max(m.x + m.width as i32);
+                max_y = max_y.max(m.y + m.height as i32);
+            }
+            return (
+                min_x,
+                min_y,
+                (max_x - min_x).max(640) as u32,
+                (max_y - min_y).max(480) as u32,
+            );
+        }
+
+        if let Some(idx_str) = target.strip_prefix("monitor-") {
+            if let Ok(idx) = idx_str.parse::<usize>() {
+                if let Some(m) = native.get(idx) {
+                    return (m.x, m.y, m.width, m.height);
+                }
+            }
+        }
+
+        if let Some(prim) = native.iter().find(|m| m.is_primary).or_else(|| native.first()) {
+            return (prim.x, prim.y, prim.width, prim.height);
+        }
+    }
+
     if let Some(main_win) = app.get_webview_window("main") {
         if let Ok(monitors) = main_win.available_monitors() {
             if !monitors.is_empty() {
@@ -1144,20 +1289,40 @@ pub fn get_wallpaper_runtime_status(
 pub fn get_wallpaper_monitors(app: tauri::AppHandle) -> Vec<WallpaperMonitorInfo> {
     let mut out = vec![
         WallpaperMonitorInfo {
-            id: "primary".to_string(),
-            label: "Monitor Principal".to_string(),
-            width: 0,
-            height: 0,
-            is_primary: true,
-        },
-        WallpaperMonitorInfo {
             id: "all".to_string(),
             label: "Todos os Monitores (Estender)".to_string(),
             width: 0,
             height: 0,
             is_primary: false,
         },
+        WallpaperMonitorInfo {
+            id: "primary".to_string(),
+            label: "Monitor Principal".to_string(),
+            width: 0,
+            height: 0,
+            is_primary: true,
+        },
     ];
+
+    let native = enumerate_native_monitors();
+    if !native.is_empty() {
+        for (idx, m) in native.iter().enumerate() {
+            out.push(WallpaperMonitorInfo {
+                id: format!("monitor-{}", idx),
+                label: format!(
+                    "Monitor {} ({}×{}){}",
+                    idx + 1,
+                    m.width,
+                    m.height,
+                    if m.is_primary { " • Principal" } else { "" }
+                ),
+                width: m.width,
+                height: m.height,
+                is_primary: m.is_primary,
+            });
+        }
+        return out;
+    }
 
     if let Some(main_win) = app.get_webview_window("main") {
         if let Ok(monitors) = main_win.available_monitors() {

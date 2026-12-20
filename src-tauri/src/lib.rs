@@ -1477,6 +1477,10 @@ async fn run_full_uninstall(
         boot::restore_quiet_boot_if_enabled_by_app();
         // E o que o Modo Gamer tenha deixado alterado.
         gaming::restore_on_uninstall();
+        // Devolve a tecla Print Screen para a Ferramenta de Captura do Windows.
+        hotkeys::restore_windows_snipping_on_uninstall();
+        // Devolve o Histórico da Área de Transferência (Win + V) para o Windows.
+        hotkeys::restore_windows_clipboard_on_uninstall();
 
         let script = format!(
             r#"
@@ -1731,6 +1735,7 @@ pub fn run() {
                 start_global_hotkeys_service(prewarm_app.clone());
                 cofre::start_cofre_background(prewarm_app.clone());
                 cofre_bridge::start_bridge(prewarm_app.clone());
+                connect::start_connect_on_startup(prewarm_app.clone());
             });
 
             Ok(())
@@ -1794,6 +1799,10 @@ pub fn run() {
             cofre::cofre_create,
             cofre::cofre_unlock,
             cofre::cofre_unlock_recovery,
+            cofre::cofre_unlock_bio,
+            cofre::cofre_bio_available,
+            cofre::cofre_enable_bio,
+            cofre::cofre_disable_bio,
             cofre::cofre_lock,
             cofre::cofre_touch,
             cofre::cofre_list,

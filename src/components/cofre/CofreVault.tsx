@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FileUp,
+  Fingerprint,
   Hash,
   KeyRound,
   Loader2,
@@ -909,6 +910,32 @@ function SettingsTab({
   const [busy, setBusy] = useState<string | null>(null);
   const [backupPath, setBackupPath] = useState<string | null>(null);
   const [confirmRestore, setConfirmRestore] = useState<string | null>(null);
+  const [bioAvailable, setBioAvailable] = useState<boolean | null>(null);
+  const [bioBusy, setBioBusy] = useState(false);
+
+  useEffect(() => {
+    invoke<boolean>("cofre_bio_available")
+      .then(setBioAvailable)
+      .catch(() => setBioAvailable(false));
+  }, []);
+
+  const toggleBio = async (enabled: boolean) => {
+    setBioBusy(true);
+    try {
+      if (enabled) {
+        await call("cofre_enable_bio");
+        showNotice("Abertura com biometria (Windows Hello) ativada!");
+      } else {
+        await call("cofre_disable_bio");
+        showNotice("Abertura com biometria desativada.");
+      }
+      onStatus();
+    } catch (err) {
+      showNotice(errorText(err, "Não foi possível alterar a biometria."), "error");
+    } finally {
+      setBioBusy(false);
+    }
+  };
 
   const setAutolock = async (minutes: number) => {
     try {
@@ -997,6 +1024,33 @@ function SettingsTab({
 
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4">
+      <section className="wr-glass-card space-y-3 rounded-2xl p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Fingerprint className="h-4 w-4 text-[var(--accent-green-text)]" />
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Abertura com biometria (Windows Hello)
+              </h3>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              Abra o cofre usando sua digital, reconhecimento facial ou PIN do Windows. A chave de abertura fica protegida pelo próprio Windows
+              (DPAPI) e vinculada apenas à sua conta. A senha mestra continua sendo a chave principal para backups e recuperação.
+            </p>
+            {bioAvailable === false && !status.bioEnabled && (
+              <p className="text-[11px] font-medium text-amber-300">
+                Windows Hello não encontrado ou não configurado neste computador.
+              </p>
+            )}
+          </div>
+          <WrToggleSwitch
+            checked={status.bioEnabled}
+            disabled={bioBusy || (!status.bioEnabled && bioAvailable === false)}
+            onChange={(next) => void toggleBio(next)}
+          />
+        </div>
+      </section>
+
       <section className="wr-glass-card space-y-3 rounded-2xl p-5">
         <h3 className="text-sm font-semibold text-[var(--text-primary)]">Bloqueio automático</h3>
         <p className="text-xs text-[var(--text-muted)]">

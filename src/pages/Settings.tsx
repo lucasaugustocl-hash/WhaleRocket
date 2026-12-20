@@ -1,4 +1,6 @@
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import pkg from "../../package.json";
 import { UpdateSettingsCard } from "../components/settings/UpdateSettingsCard";
 import type { EstadoAtualizacao } from "../hooks/useAtualizacao";
 import { HotkeysSettingsCard } from "../components/settings/HotkeysSettingsCard";
@@ -71,10 +73,16 @@ export function Settings({
   const [savingAutoStart, setSavingAutoStart] = useState(false);
   const [newAppInput, setNewAppInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState(pkg.version);
 
   useEffect(() => {
     invoke<boolean>("get_auto_start")
       .then(setAutoStart)
+      .catch(() => {});
+    getVersion()
+      .then((v) => {
+        if (v) setAppVersion(v);
+      })
       .catch(() => {});
   }, []);
 
@@ -649,7 +657,7 @@ export function Settings({
                 Whale Rocket Suite
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Versão 0.10 Beta • Otimizador & Raio-X para Windows
+                Versão {appVersion} Beta • Otimizador & Raio-X para Windows
               </p>
             </div>
           </div>

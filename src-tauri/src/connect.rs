@@ -1331,6 +1331,30 @@ pub fn connect_status(state: tauri::State<'_, ConnectState>) -> ConnectStatus {
     status_of(&state)
 }
 
+fn start_server_sync(app: &tauri::AppHandle, state: &ConnectState) -> Result<bool, String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Ok(state.firewall_ok.load(Ordering::SeqCst));
+    }
+    let identity = state.identity()?;
+    let cfg = tls_config(&identity)?;
+    let port = state.port.load(Ordering::SeqCst);
+    let listener = TcpListener::bind(("0.0.0.0", port))
+        .map_err(|_| format!("Não foi possível usar a porta {}. Outro programa pode estar usando.", port))?;
+    RUNNING.store(true, Ordering::SeqCst);
+    let fw = firewall_allow(port);
+    state.firewall_ok.store(fw, Ordering::SeqCst);
+    let app2 = app.clone();
+    std::thread::spawn(move || accept_loop(app2, listener, cfg));
+    Ok(fw)
+}
+
+/// Liga o servidor do WR Connect automaticamente quando o aplicativo abre.
+/// (O usuário ainda pode desligar manualmente na tela WR Connect durante a sessão.)
+pub fn start_connect_on_startup(app: tauri::AppHandle) {
+    let state = app.state::<ConnectState>();
+    let _ = start_server_sync(&app, &state);
+}
+
 #[tauri::command]
 pub async fn connect_set_enabled(
     app: tauri::AppHandle,
@@ -1346,18 +1370,13 @@ pub async fn connect_set_enabled(
     if RUNNING.load(Ordering::SeqCst) {
         return Ok(status_of(&state));
     }
-    let identity = state.identity()?;
-    let cfg = tls_config(&identity)?;
-    let port = state.port.load(Ordering::SeqCst);
-    let listener = TcpListener::bind(("0.0.0.0", port))
-        .map_err(|_| format!("Não foi possível usar a porta {}. Outro programa pode estar usando.", port))?;
-    RUNNING.store(true, Ordering::SeqCst);
-    let fw = tauri::async_runtime::spawn_blocking(move || firewall_allow(port))
-        .await
-        .unwrap_or(false);
-    state.firewall_ok.store(fw, Ordering::SeqCst);
-    let app2 = app.clone();
-    std::thread::spawn(move || accept_loop(app2, listener, cfg));
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let st = app_clone.state::<ConnectState>();
+        start_server_sync(&app_clone, &st)
+    })
+    .await
+    .map_err(|_| "Falha ao iniciar o WR Connect.".to_string())??;
     Ok(status_of(&state))
 }
 

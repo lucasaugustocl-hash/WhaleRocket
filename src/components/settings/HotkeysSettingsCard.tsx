@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Keyboard, RotateCcw } from "lucide-react";
+import { Camera, ClipboardList, Keyboard, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
+import { WrToggleSwitch } from "../WrToggleSwitch";
 
 export interface HotkeysConfig {
   toggleVideoRecord: string;
@@ -9,6 +10,10 @@ export interface HotkeysConfig {
   cycleOverlayLayout: string;
   cycleOverlayPosition: string;
   togglePalette: string;
+  replaceWindowsSnipping?: boolean;
+  prevPrintscreenSnippingValue?: number | null;
+  replaceWindowsClipboard?: boolean;
+  prevClipboardHistoryValue?: number | null;
 }
 
 const DEFAULT_HOTKEYS: HotkeysConfig = {
@@ -18,6 +23,8 @@ const DEFAULT_HOTKEYS: HotkeysConfig = {
   cycleOverlayLayout: "AltGr+F11",
   cycleOverlayPosition: "AltGr+F7",
   togglePalette: "Ctrl+Alt+Space",
+  replaceWindowsSnipping: false,
+  replaceWindowsClipboard: false,
 };
 
 const KNOWN_MARKET_CONFLICTS: Record<string, string> = {
@@ -31,8 +38,16 @@ const KNOWN_MARKET_CONFLICTS: Record<string, string> = {
   "ALT+F4": "Fechar janela do Windows",
 };
 
+type HotkeyActionKey = Exclude<
+  keyof HotkeysConfig,
+  | "replaceWindowsSnipping"
+  | "prevPrintscreenSnippingValue"
+  | "replaceWindowsClipboard"
+  | "prevClipboardHistoryValue"
+>;
+
 const HOTKEY_FIELDS: {
-  key: keyof HotkeysConfig;
+  key: HotkeyActionKey;
   label: string;
   desc: string;
 }[] = [
@@ -124,7 +139,7 @@ function formatKeyEventToCombo(e: KeyboardEvent): string | null {
 
 export function HotkeysSettingsCard() {
   const [hotkeys, setHotkeys] = useState<HotkeysConfig>(DEFAULT_HOTKEYS);
-  const [recordingKey, setRecordingKey] = useState<keyof HotkeysConfig | null>(null);
+  const [recordingKey, setRecordingKey] = useState<HotkeyActionKey | null>(null);
   const [savedHint, setSavedHint] = useState<string | null>(null);
   const [conflictWarn, setConflictWarn] = useState<string | null>(null);
 
@@ -161,8 +176,8 @@ export function HotkeysSettingsCard() {
 
       const norm = combo.toUpperCase();
       // Block duplicate shortcut inside Whale Rocket
-      const duplicate = (Object.keys(hotkeys) as (keyof HotkeysConfig)[]).find(
-        (k) => k !== recordingKey && hotkeys[k].toUpperCase() === norm
+      const duplicate = HOTKEY_FIELDS.find(
+        (f) => f.key !== recordingKey && hotkeys[f.key].toUpperCase() === norm
       );
       if (duplicate) {
         setConflictWarn(
@@ -231,6 +246,46 @@ export function HotkeysSettingsCard() {
           {conflictWarn}
         </div>
       )}
+
+      <div className="mb-3 flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <Camera className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-green-text)]" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-[var(--text-primary)]">
+              Usar WR Live no lugar da Ferramenta de Captura do Windows (Print Screen)
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Desativa a abertura da Ferramenta de Captura pela tecla PrtSc e abre o WR Live em modo foto. Totalmente reversível ao desligar ou desinstalar.
+            </p>
+          </div>
+        </div>
+        <WrToggleSwitch
+          checked={Boolean(hotkeys.replaceWindowsSnipping)}
+          onChange={(next) => {
+            void persist({ ...hotkeys, replaceWindowsSnipping: next });
+          }}
+        />
+      </div>
+
+      <div className="mb-3 flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-green-text)]" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-[var(--text-primary)]">
+              Usar WR Palette no lugar da Área de Transferência do Windows (Win + V)
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Desativa o histórico nativo do Windows e tenta usar Win + V para abrir o WR Palette / WR Clipe (caso o Windows reserve Win + V, o atalho principal continua funcionando). Totalmente reversível ao desligar ou desinstalar.
+            </p>
+          </div>
+        </div>
+        <WrToggleSwitch
+          checked={Boolean(hotkeys.replaceWindowsClipboard)}
+          onChange={(next) => {
+            void persist({ ...hotkeys, replaceWindowsClipboard: next });
+          }}
+        />
+      </div>
 
       <div className="space-y-2.5">
         {HOTKEY_FIELDS.map((field) => {

@@ -124,9 +124,9 @@ export function RocketWallpaperWindow() {
     if (!ctx) return;
 
     const resize = () => {
-      // Full native resolution up to 4K (3840x2160) for razor-sharp abstract scenes
-      const dpr = Math.max(1.5, Math.min(3, window.devicePixelRatio || 1));
-      canvas.width = Math.min(3840, Math.max(1920, Math.floor(window.innerWidth * dpr)));
+      // Full native resolution up to 5K wide (multi-monitor) for razor-sharp abstract scenes
+      const dpr = Math.max(1.25, Math.min(2.5, window.devicePixelRatio || 1));
+      canvas.width = Math.min(5120, Math.max(1920, Math.floor(window.innerWidth * dpr)));
       canvas.height = Math.min(2160, Math.max(1080, Math.floor(window.innerHeight * dpr)));
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";

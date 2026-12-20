@@ -4,6 +4,21 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+## 0.11.17 — 2026-12-20
+
+### Adicionado
+- Desbloqueio do **WR Cofre** por biometria (**Windows Hello**) com proteção DPAPI, sem armazenar a senha mestra.
+- Opção reversível em *Configurações → Atalhos Globais* e no instalador para usar o **WR Live** no lugar da Ferramenta de Captura do Windows (`Print Screen`).
+- Opção reversível em *Configurações → Atalhos Globais* e no instalador para usar o **WR Palette / WR Clipe** no lugar da Área de Transferência do Windows (`Win + V`), com fallback automático se o Windows reservar o atalho.
+
+### Alterado
+- **WR Connect** passa a iniciar automaticamente junto com o aplicativo.
+- Barra lateral exibe apenas o selo **BETA** ao lado de `SUITE`; a versão completa passa a aparecer de forma dinâmica em *Configurações*.
+- Janela do instalador ajustada para exibir todos os complementos opcionais sem cortes.
+
+### Corrigido
+- Wallpaper animado em setups com múltiplos monitores agora usa **todos os monitores** por padrão (`EnumDisplayMonitors` + origem exata do desktop virtual e canvas até `5120px`).
+
 ## 0.11.16 — 2026-12-17
 
 ### Adicionado

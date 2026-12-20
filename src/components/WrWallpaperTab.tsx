@@ -47,7 +47,7 @@ const DEFAULT_WALLPAPER_CONFIG: WallpaperStoreConfig = {
   masterEnabled: true,
   activeItemId: null,
   pausedManually: false,
-  monitorTarget: "primary",
+  monitorTarget: "all",
   items: [],
   playlist: { enabled: false, itemIds: [], intervalMinutes: 15, shuffle: false },
   dayNight: {

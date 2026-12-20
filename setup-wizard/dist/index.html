@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Instalador — Whale Rocket Suite v0.11.16 Beta</title>
+    <title>Instalador — Whale Rocket Suite v0.11.17 Beta</title>
     <style>
       :root {
         color-scheme: dark;
@@ -269,7 +269,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 14px;
-        padding: 8px 0;
+        padding: 7px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.055);
       }
 
@@ -705,7 +705,7 @@
         <div class="footer">
           <div class="footer-left">
             <span class="step-pill">Etapa 1 de 4</span>
-            <span class="foot-note">Versão 0.11.16 Beta</span>
+            <span class="foot-note">Versão 0.11.17 Beta</span>
           </div>
           <div class="btn-group">
             <button class="btn-primary" id="btnNextToOptions" type="button">Continuar</button>
@@ -819,6 +819,60 @@
                     id="swConnect"
                     aria-checked="true"
                     aria-label="Preparar atalho de pareamento do WR Connect"
+                  >
+                    <span class="wr-switch-thumb"></span>
+                  </button>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    </div>
+                    <div class="toggle-copy">
+                      <div class="toggle-title">
+                        WR Live no lugar da Captura do Windows
+                        <span class="tag-subtle">Tecla Print Screen</span>
+                      </div>
+                      <div class="toggle-desc">
+                        Abre o WR Live ao pressionar PrtSc. Reversível a qualquer momento em Configurações.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="wr-switch"
+                    id="swReplaceSnipping"
+                    aria-checked="false"
+                    aria-label="Usar WR Live no lugar da Ferramenta de Captura do Windows"
+                  >
+                    <span class="wr-switch-thumb"></span>
+                  </button>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+                    </div>
+                    <div class="toggle-copy">
+                      <div class="toggle-title">
+                        WR Palette no lugar da Área de Transferência
+                        <span class="tag-subtle">Atalho Win + V</span>
+                      </div>
+                      <div class="toggle-desc">
+                        Desativa o histórico nativo do Windows e tenta usar Win + V. Reversível em Configurações.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="wr-switch"
+                    id="swReplaceClipboard"
+                    aria-checked="false"
+                    aria-label="Usar WR Palette no lugar da Área de Transferência do Windows"
                   >
                     <span class="wr-switch-thumb"></span>
                   </button>
@@ -1017,6 +1071,8 @@
         swAutoStart: false,
         swCofreExt: true,
         swConnect: true,
+        swReplaceSnipping: false,
+        swReplaceClipboard: false,
       };
 
       Object.keys(switchState).forEach((id) => {
@@ -1134,6 +1190,8 @@
             createDesktopShortcut: switchState.swDesktop,
             enableAutoStart: switchState.swAutoStart,
             installCofreExtension: switchState.swCofreExt,
+            replaceWindowsSnipping: switchState.swReplaceSnipping,
+            replaceWindowsClipboard: switchState.swReplaceClipboard,
             isUpdate: isUpdateMode,
           });
           installedExePath = exePath;
