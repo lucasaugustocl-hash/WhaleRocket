@@ -123,7 +123,9 @@ pub struct WallpaperStoreConfig {
     pub master_enabled: bool,
     pub active_item_id: Option<String>,
     pub paused_manually: bool,
-    pub monitor_target: String, // "primary" | "all" | "monitor-0" | "monitor-1" ...
+    pub monitor_target: String, // "all" (duplicar) | "span" (estender) | "per-monitor" | "primary" | "monitor-0" ...
+    #[serde(default)]
+    pub per_monitor_items: std::collections::HashMap<String, String>,
     pub items: Vec<WallpaperItem>,
     pub playlist: WallpaperPlaylistConfig,
     pub day_night: DayNightSchedule,
@@ -139,6 +141,7 @@ impl Default for WallpaperStoreConfig {
             active_item_id: None,
             paused_manually: false,
             monitor_target: "all".to_string(),
+            per_monitor_items: std::collections::HashMap::new(),
             items: Vec::new(),
             playlist: WallpaperPlaylistConfig::default(),
             day_night: DayNightSchedule::default(),
@@ -155,6 +158,8 @@ pub struct WallpaperRuntimeStatus {
     pub auto_paused: bool,
     pub pause_reason: Option<String>,
     pub media_server_port: u16,
+    #[serde(default)]
+    pub paused_monitors: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -679,13 +684,20 @@ fn attach_behind_desktop_icons(
 }
 
 #[cfg(target_os = "windows")]
-fn detect_auto_pause_reason(perf: &WallpaperPerformanceSettings) -> Option<String> {
+fn detect_auto_pause_per_monitor(perf: &WallpaperPerformanceSettings) -> (Option<String>, Vec<String>) {
     #[repr(C)]
     struct Rect {
         left: i32,
         top: i32,
         right: i32,
         bottom: i32,
+    }
+    #[repr(C)]
+    struct MonitorInfo {
+        cb_size: u32,
+        rc_monitor: Rect,
+        rc_work: Rect,
+        dw_flags: u32,
     }
     #[repr(C)]
     struct SystemPowerStatus {
@@ -707,7 +719,8 @@ fn detect_auto_pause_reason(perf: &WallpaperPerformanceSettings) -> Option<Strin
         fn GetWindowRect(hwnd: isize, lp_rect: *mut Rect) -> i32;
         fn IsZoomed(hwnd: isize) -> i32;
         fn GetClassNameW(hwnd: isize, lp_class_name: *mut u16, n_max_count: i32) -> i32;
-        fn GetSystemMetrics(n_index: i32) -> i32;
+        fn MonitorFromWindow(hwnd: isize, dw_flags: u32) -> isize;
+        fn GetMonitorInfoW(h_mon: isize, lpmi: *mut MonitorInfo) -> i32;
     }
 
     if perf.pause_on_battery {
@@ -720,17 +733,17 @@ fn detect_auto_pause_reason(perf: &WallpaperPerformanceSettings) -> Option<Strin
             battery_full_life_time: 0,
         };
         if unsafe { GetSystemPowerStatus(&mut ps) } != 0 && ps.ac_line_status == 0 {
-            return Some("Pausado na bateria".to_string());
+            return (Some("Pausado na bateria".to_string()), Vec::new());
         }
     }
 
     if !perf.pause_on_fullscreen && !perf.pause_on_maximized {
-        return None;
+        return (None, Vec::new());
     }
 
     let fg = unsafe { GetForegroundWindow() };
     if fg == 0 {
-        return None;
+        return (None, Vec::new());
     }
 
     // Ignore desktop shell windows (Progman, WorkerW, Shell_TrayWnd)
@@ -739,9 +752,24 @@ fn detect_auto_pause_reason(perf: &WallpaperPerformanceSettings) -> Option<Strin
     if cls_len > 0 {
         let cls = String::from_utf16_lossy(&cls_buf[..cls_len as usize]);
         if cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" {
-            return None;
+            return (None, Vec::new());
         }
     }
+
+    let native = enumerate_native_monitors();
+    let find_monitor_label = |left: i32, top: i32, right: i32, bottom: i32| -> Option<String> {
+        let cx = (left + right) / 2;
+        let cy = (top + bottom) / 2;
+        native
+            .iter()
+            .position(|m| {
+                cx >= m.x
+                    && cx < m.x + m.width as i32
+                    && cy >= m.y
+                    && cy < m.y + m.height as i32
+            })
+            .map(wallpaper_window_label)
+    };
 
     if perf.pause_on_fullscreen {
         let mut r = Rect {
@@ -751,26 +779,50 @@ fn detect_auto_pause_reason(perf: &WallpaperPerformanceSettings) -> Option<Strin
             bottom: 0,
         };
         if unsafe { GetWindowRect(fg, &mut r) } != 0 {
-            let sw = unsafe { GetSystemMetrics(0) };
-            let sh = unsafe { GetSystemMetrics(1) };
-            let ww = r.right - r.left;
-            let wh = r.bottom - r.top;
-            if ww >= sw && wh >= sh && sw > 0 && sh > 0 {
-                return Some("Pausado em tela cheia".to_string());
+            let hmon = unsafe { MonitorFromWindow(fg, 2) };
+            let mut mi = MonitorInfo {
+                cb_size: std::mem::size_of::<MonitorInfo>() as u32,
+                rc_monitor: Rect { left: 0, top: 0, right: 0, bottom: 0 },
+                rc_work: Rect { left: 0, top: 0, right: 0, bottom: 0 },
+                dw_flags: 0,
+            };
+            if hmon != 0 && unsafe { GetMonitorInfoW(hmon, &mut mi) } != 0 {
+                let mr = mi.rc_monitor;
+                let mw = mr.right - mr.left;
+                let mh = mr.bottom - mr.top;
+                let ww = r.right - r.left;
+                let wh = r.bottom - r.top;
+                if mw > 0 && mh > 0 && ww >= mw && wh >= mh {
+                    if let Some(lbl) = find_monitor_label(mr.left, mr.top, mr.right, mr.bottom) {
+                        return (Some("Pausado em tela cheia".to_string()), vec![lbl]);
+                    }
+                    return (Some("Pausado em tela cheia".to_string()), Vec::new());
+                }
             }
         }
     }
 
     if perf.pause_on_maximized && unsafe { IsZoomed(fg) } != 0 {
-        return Some("Pausado com janela maximizada".to_string());
+        let mut r = Rect {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        if unsafe { GetWindowRect(fg, &mut r) } != 0 {
+            if let Some(lbl) = find_monitor_label(r.left, r.top, r.right, r.bottom) {
+                return (Some("Pausado com janela maximizada".to_string()), vec![lbl]);
+            }
+        }
+        return (Some("Pausado com janela maximizada".to_string()), Vec::new());
     }
 
-    None
+    (None, Vec::new())
 }
 
 #[cfg(not(target_os = "windows"))]
-fn detect_auto_pause_reason(_perf: &WallpaperPerformanceSettings) -> Option<String> {
-    None
+fn detect_auto_pause_per_monitor(_perf: &WallpaperPerformanceSettings) -> (Option<String>, Vec<String>) {
+    (None, Vec::new())
 }
 
 #[derive(Clone, Copy)]
@@ -864,10 +916,31 @@ fn enumerate_native_monitors() -> Vec<NativeMonitorRect> {
     Vec::new()
 }
 
-fn resolve_target_rect(app: &tauri::AppHandle, target: &str) -> (i32, i32, u32, u32) {
+pub fn is_wallpaper_window(label: &str) -> bool {
+    label == "rocket-wallpaper" || label.starts_with("rocket-wallpaper-")
+}
+
+fn wallpaper_window_label(idx: usize) -> String {
+    if idx == 0 {
+        "rocket-wallpaper".to_string()
+    } else {
+        format!("rocket-wallpaper-{}", idx)
+    }
+}
+
+fn resolve_target_rects(app: &tauri::AppHandle, target: &str) -> Vec<(i32, i32, u32, u32)> {
     let native = enumerate_native_monitors();
     if !native.is_empty() {
-        if target == "all" {
+        if target == "all" || target == "per-monitor" {
+            // Duplica o wallpaper em cada monitor (ou um diferente por tela) com uma janela dedicada por monitor.
+            return native
+                .iter()
+                .map(|m| (m.x, m.y, m.width, m.height))
+                .collect();
+        }
+
+        if target == "span" {
+            // Estende uma única janela cobrindo todos os monitores.
             let mut min_x = i32::MAX;
             let mut min_y = i32::MAX;
             let mut max_x = i32::MIN;
@@ -878,31 +951,42 @@ fn resolve_target_rect(app: &tauri::AppHandle, target: &str) -> (i32, i32, u32, 
                 max_x = max_x.max(m.x + m.width as i32);
                 max_y = max_y.max(m.y + m.height as i32);
             }
-            return (
+            return vec![(
                 min_x,
                 min_y,
                 (max_x - min_x).max(640) as u32,
                 (max_y - min_y).max(480) as u32,
-            );
+            )];
         }
 
         if let Some(idx_str) = target.strip_prefix("monitor-") {
             if let Ok(idx) = idx_str.parse::<usize>() {
                 if let Some(m) = native.get(idx) {
-                    return (m.x, m.y, m.width, m.height);
+                    return vec![(m.x, m.y, m.width, m.height)];
                 }
             }
         }
 
         if let Some(prim) = native.iter().find(|m| m.is_primary).or_else(|| native.first()) {
-            return (prim.x, prim.y, prim.width, prim.height);
+            return vec![(prim.x, prim.y, prim.width, prim.height)];
         }
     }
 
     if let Some(main_win) = app.get_webview_window("main") {
         if let Ok(monitors) = main_win.available_monitors() {
             if !monitors.is_empty() {
-                if target == "all" {
+                if target == "all" || target == "per-monitor" {
+                    return monitors
+                        .iter()
+                        .map(|m| {
+                            let p = m.position();
+                            let s = m.size();
+                            (p.x, p.y, s.width, s.height)
+                        })
+                        .collect();
+                }
+
+                if target == "span" {
                     let mut min_x = i32::MAX;
                     let mut min_y = i32::MAX;
                     let mut max_x = i32::MIN;
@@ -915,12 +999,12 @@ fn resolve_target_rect(app: &tauri::AppHandle, target: &str) -> (i32, i32, u32, 
                         max_x = max_x.max(p.x + s.width as i32);
                         max_y = max_y.max(p.y + s.height as i32);
                     }
-                    return (
+                    return vec![(
                         min_x,
                         min_y,
                         (max_x - min_x).max(640) as u32,
                         (max_y - min_y).max(480) as u32,
-                    );
+                    )];
                 }
 
                 if let Some(idx_str) = target.strip_prefix("monitor-") {
@@ -928,7 +1012,7 @@ fn resolve_target_rect(app: &tauri::AppHandle, target: &str) -> (i32, i32, u32, 
                         if let Some(m) = monitors.get(idx) {
                             let p = m.position();
                             let s = m.size();
-                            return (p.x, p.y, s.width, s.height);
+                            return vec![(p.x, p.y, s.width, s.height)];
                         }
                     }
                 }
@@ -936,25 +1020,33 @@ fn resolve_target_rect(app: &tauri::AppHandle, target: &str) -> (i32, i32, u32, 
                 if let Ok(Some(prim)) = main_win.primary_monitor() {
                     let p = prim.position();
                     let s = prim.size();
-                    return (p.x, p.y, s.width, s.height);
+                    return vec![(p.x, p.y, s.width, s.height)];
                 }
 
                 let first = &monitors[0];
-                return (
+                return vec![(
                     first.position().x,
                     first.position().y,
                     first.size().width,
                     first.size().height,
-                );
+                )];
             }
         }
     }
-    (0, 0, 1920, 1080)
+    vec![(0, 0, 1920, 1080)]
 }
 
 fn close_wallpaper_window(app: &tauri::AppHandle) {
-    if let Some(w) = app.get_webview_window("rocket-wallpaper") {
-        let _ = w.close();
+    let labels: Vec<String> = app
+        .webview_windows()
+        .keys()
+        .filter(|l| is_wallpaper_window(l))
+        .cloned()
+        .collect();
+    for label in labels {
+        if let Some(w) = app.get_webview_window(&label) {
+            let _ = w.close();
+        }
     }
 }
 
@@ -966,8 +1058,8 @@ fn is_pure_static_image(item: &WallpaperItem, visual: &WallpaperVisualSettings) 
 }
 
 fn emit_wallpaper_sync(app: &tauri::AppHandle, cfg: &WallpaperStoreConfig) {
-    for label in ["main", "rocket-wallpaper"] {
-        if let Some(w) = app.get_webview_window(label) {
+    for (label, w) in app.webview_windows() {
+        if label == "main" || is_wallpaper_window(&label) {
             let _ = w.emit("wr-wallpaper-config-updated", cfg);
         }
     }
@@ -1020,35 +1112,54 @@ fn apply_active_wallpaper_internal(
         return Ok(());
     }
 
-    // Animated video / GIF / Scene / Filtered image -> lightweight desktop-anchored window
+    // Animated video / GIF / Scene / Filtered image -> one desktop-anchored window per target monitor (duplicado)
     let _port = ensure_media_server(state);
-    let (x, y, w, h) = resolve_target_rect(app, &cfg.monitor_target);
+    let rects = resolve_target_rects(app, &cfg.monitor_target);
+    let mut keep_labels: Vec<String> = Vec::with_capacity(rects.len());
 
-    if let Some(existing) = app.get_webview_window("rocket-wallpaper") {
-        let _ = existing.set_size(PhysicalSize::new(w, h));
-        let _ = existing.set_position(PhysicalPosition::new(x, y));
-        attach_behind_desktop_icons(&existing, x, y, w as i32, h as i32);
-        let _ = existing.show();
-    } else {
-        let win = WebviewWindowBuilder::new(
-            app,
-            "rocket-wallpaper",
-            WebviewUrl::App("index.html".into()),
-        )
-        .title("Rocket Wallpaper")
-        .decorations(false)
-        .transparent(false)
-        .shadow(false)
-        .skip_taskbar(true)
-        .resizable(false)
-        .focused(false)
-        .visible(true)
-        .build()
-        .map_err(|e| format!("Não foi possível iniciar a janela Rocket Wallpaper: {}", e))?;
+    for (idx, (x, y, w, h)) in rects.into_iter().enumerate() {
+        let label = wallpaper_window_label(idx);
+        keep_labels.push(label.clone());
 
-        let _ = win.set_size(PhysicalSize::new(w, h));
-        let _ = win.set_position(PhysicalPosition::new(x, y));
-        attach_behind_desktop_icons(&win, x, y, w as i32, h as i32);
+        if let Some(existing) = app.get_webview_window(&label) {
+            let _ = existing.set_size(PhysicalSize::new(w, h));
+            let _ = existing.set_position(PhysicalPosition::new(x, y));
+            attach_behind_desktop_icons(&existing, x, y, w as i32, h as i32);
+            let _ = existing.show();
+        } else {
+            let win = WebviewWindowBuilder::new(
+                app,
+                &label,
+                WebviewUrl::App("index.html".into()),
+            )
+            .title("Rocket Wallpaper")
+            .decorations(false)
+            .transparent(false)
+            .shadow(false)
+            .skip_taskbar(true)
+            .resizable(false)
+            .focused(false)
+            .visible(true)
+            .build()
+            .map_err(|e| format!("Não foi possível iniciar a janela Rocket Wallpaper: {}", e))?;
+
+            let _ = win.set_size(PhysicalSize::new(w, h));
+            let _ = win.set_position(PhysicalPosition::new(x, y));
+            attach_behind_desktop_icons(&win, x, y, w as i32, h as i32);
+        }
+    }
+
+    // Fecha janelas extras se o usuário trocou de "Todos" para um único monitor ou desconectou uma tela
+    let extra_labels: Vec<String> = app
+        .webview_windows()
+        .keys()
+        .filter(|l| is_wallpaper_window(l) && !keep_labels.contains(*l))
+        .cloned()
+        .collect();
+    for label in extra_labels {
+        if let Some(w) = app.get_webview_window(&label) {
+            let _ = w.close();
+        }
     }
 
     ensure_wallpaper_watcher(app.clone(), state);
@@ -1104,8 +1215,8 @@ fn ensure_wallpaper_watcher(app: tauri::AppHandle, state: &WallpaperStudioState)
     let media_port_arc = Arc::clone(&state.media_port);
 
     std::thread::spawn(move || {
-        let mut prev_paused = false;
         let mut prev_reason: Option<String> = None;
+        let mut prev_paused_mons: Vec<String> = Vec::new();
 
         loop {
             std::thread::sleep(std::time::Duration::from_millis(1500));
@@ -1115,23 +1226,29 @@ fn ensure_wallpaper_watcher(app: tauri::AppHandle, state: &WallpaperStudioState)
                 Err(_) => continue,
             };
 
-            let has_anim_win = app.get_webview_window("rocket-wallpaper").is_some();
+            let has_anim_win = app
+                .webview_windows()
+                .keys()
+                .any(|l| is_wallpaper_window(l));
 
-            // 1. Smart fullscreen/maximized/battery auto-pause (only when animated window exists)
+            // 1. Smart fullscreen/maximized/battery auto-pause per monitor
             if has_anim_win {
-                let reason = detect_auto_pause_reason(&cfg_snap.performance);
-                let is_paused = reason.is_some();
-                if is_paused != prev_paused || reason != prev_reason {
-                    prev_paused = is_paused;
+                let (reason, paused_mons) = detect_auto_pause_per_monitor(&cfg_snap.performance);
+                let is_paused = reason.is_some() && paused_mons.is_empty();
+                let state_sig = format!("{:?}|{:?}", reason, paused_mons);
+                let prev_sig = format!("{:?}|{:?}", prev_reason, prev_paused_mons);
+                if state_sig != prev_sig {
                     prev_reason = reason.clone();
-                    auto_paused_arc.store(is_paused, Ordering::Relaxed);
+                    prev_paused_mons = paused_mons.clone();
+                    auto_paused_arc.store(is_paused || !paused_mons.is_empty(), Ordering::Relaxed);
                     let status = WallpaperRuntimeStatus {
                         auto_paused: is_paused,
                         pause_reason: reason,
                         media_server_port: media_port_arc.load(Ordering::Relaxed),
+                        paused_monitors: paused_mons,
                     };
-                    for label in ["rocket-wallpaper", "main"] {
-                        if let Some(w) = app.get_webview_window(label) {
+                    for (label, w) in app.webview_windows() {
+                        if label == "main" || is_wallpaper_window(&label) {
                             let _ = w.emit("wr-wallpaper-runtime", &status);
                         }
                     }
@@ -1282,6 +1399,16 @@ pub fn get_wallpaper_runtime_status(
         auto_paused: state.auto_paused.load(Ordering::Relaxed),
         pause_reason: None,
         media_server_port: port,
+        paused_monitors: Vec::new(),
+    }
+}
+
+#[tauri::command]
+pub fn broadcast_wallpaper_loop_sync(app: tauri::AppHandle) {
+    for (label, w) in app.webview_windows() {
+        if label.starts_with("rocket-wallpaper-") {
+            let _ = w.emit("wr-wallpaper-sync-loop", ());
+        }
     }
 }
 
@@ -1290,7 +1417,21 @@ pub fn get_wallpaper_monitors(app: tauri::AppHandle) -> Vec<WallpaperMonitorInfo
     let mut out = vec![
         WallpaperMonitorInfo {
             id: "all".to_string(),
+            label: "Todos os Monitores (Duplicar)".to_string(),
+            width: 0,
+            height: 0,
+            is_primary: false,
+        },
+        WallpaperMonitorInfo {
+            id: "span".to_string(),
             label: "Todos os Monitores (Estender)".to_string(),
+            width: 0,
+            height: 0,
+            is_primary: false,
+        },
+        WallpaperMonitorInfo {
+            id: "per-monitor".to_string(),
+            label: "Personalizar por Monitor".to_string(),
             width: 0,
             height: 0,
             is_primary: false,

@@ -358,6 +358,115 @@ export function Hardware({ theme }: HardwareProps) {
       )}
 
       {specs && (
+        <>
+          {/* Hero Spec Summary Cards — Leitura instantânea das peças principais */}
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => setOpenSections(new Set(["cpu"]))}
+              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-all hover:bg-[var(--bg-card-hover)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Processador (CPU)
+                </span>
+                <Cpu className="h-4 w-4 text-[var(--accent-purple-text)]" />
+              </div>
+              <p className="mt-2 truncate text-sm font-bold text-[var(--text-primary)]">
+                {specs.cpu.name}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                {specs.cpu.cores}C / {specs.cpu.logicalProcessors}T • até{" "}
+                {(specs.cpu.maxClockMhz / 1000).toFixed(2)} GHz
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOpenSections(new Set(["gpu"]))}
+              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-all hover:bg-[var(--bg-card-hover)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Placa de Vídeo (GPU)
+                </span>
+                <Monitor className="h-4 w-4 text-sky-400" />
+              </div>
+              <p className="mt-2 truncate text-sm font-bold text-[var(--text-primary)]">
+                {primaryGpu?.name || "Não detectada"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                {primaryGpu && primaryGpu.vramBytes > 0
+                  ? `${formatBytes(primaryGpu.vramBytes)} VRAM`
+                  : "Memória compartilhada"}
+                {primaryGpu?.driverVersion
+                  ? ` • Driver ${primaryGpu.driverVersion}`
+                  : ""}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOpenSections(new Set(["ram"]))}
+              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-all hover:bg-[var(--bg-card-hover)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Memória RAM
+                </span>
+                <MemoryStick className="h-4 w-4 text-[var(--accent-green-text)]" />
+              </div>
+              <p className="mt-2 text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                {formatBytes(totalRamBytes)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                {specs.ramModules.length} módulo(s)
+                {primaryRam?.speedMhz ? ` • ${primaryRam.speedMhz} MHz` : ""}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOpenSections(new Set(["storage"]))}
+              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-all hover:bg-[var(--bg-card-hover)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Armazenamento
+                </span>
+                <HardDrive className="h-4 w-4 text-amber-400" />
+              </div>
+              <p className="mt-2 text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                {formatBytes(totalDiskBytes)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                {specs.disks.length} disco(s) físico(s)
+              </p>
+            </button>
+          </section>
+
+          {/* Compact System Strip */}
+          <div className="wr-glass-card flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
+            <span>
+              <strong className="text-[var(--text-secondary)]">SO:</strong>{" "}
+              {specs.motherboard.osCaption || "Windows"}
+            </span>
+            <span>
+              <strong className="text-[var(--text-secondary)]">Placa-Mãe:</strong>{" "}
+              {specs.motherboard.manufacturer} {specs.motherboard.product}
+            </span>
+            {connectedNet && (
+              <span>
+                <strong className="text-[var(--text-secondary)]">Rede:</strong>{" "}
+                {connectedNet.name}
+              </span>
+            )}
+            <span>
+              <strong className="text-[var(--text-secondary)]">Monitores:</strong>{" "}
+              {specs.monitors.length}
+            </span>
+          </div>
+
         <div className="wr-glass-card divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl">
           {/* 1. CPU */}
           <AccordionItem
@@ -992,6 +1101,7 @@ export function Hardware({ theme }: HardwareProps) {
             </AccordionItem>
           )}
         </div>
+        </>
       )}
     </div>
   );

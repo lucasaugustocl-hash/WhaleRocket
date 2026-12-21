@@ -19,14 +19,6 @@ pub struct HotkeysConfig {
     pub cycle_overlay_position: String,
     #[serde(default = "default_toggle_palette")]
     pub toggle_palette: String,
-    #[serde(default)]
-    pub replace_windows_snipping: bool,
-    #[serde(default)]
-    pub prev_printscreen_snipping_value: Option<u32>,
-    #[serde(default)]
-    pub replace_windows_clipboard: bool,
-    #[serde(default)]
-    pub prev_clipboard_history_value: Option<u32>,
 }
 
 fn default_toggle_video() -> String {
@@ -57,16 +49,23 @@ impl Default for HotkeysConfig {
             cycle_overlay_layout: default_cycle_overlay_layout(),
             cycle_overlay_position: default_cycle_overlay_position(),
             toggle_palette: default_toggle_palette(),
-            replace_windows_snipping: false,
-            prev_printscreen_snipping_value: None,
-            replace_windows_clipboard: false,
-            prev_clipboard_history_value: None,
         }
     }
 }
 
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct HotkeyRegStatus {
+    pub key: String,
+    pub combo: String,
+    pub registered: bool,
+    pub error_code: u32,
+    pub using_fallback: bool,
+}
+
 pub struct HotkeysState {
     pub config: Arc<Mutex<HotkeysConfig>>,
+    pub statuses: Arc<Mutex<Vec<HotkeyRegStatus>>>,
     started: AtomicBool,
 }
 
@@ -74,6 +73,7 @@ impl HotkeysState {
     pub fn new() -> Self {
         Self {
             config: Arc::new(Mutex::new(load_hotkeys_from_disk())),
+            statuses: Arc::new(Mutex::new(Vec::new())),
             started: AtomicBool::new(false),
         }
     }
@@ -222,6 +222,8 @@ fn is_combo_down(c: ParsedCombo) -> bool {
     const VK_CONTROL: i32 = 0x11;
     const VK_MENU: i32 = 0x12;
     const VK_SHIFT: i32 = 0x10;
+    const VK_LWIN: i32 = 0x5B;
+    const VK_RWIN: i32 = 0x5C;
 
     let key_down = |vk: i32| unsafe { (GetAsyncKeyState(vk) as u16 & 0x8000) != 0 };
 
@@ -237,104 +239,26 @@ fn is_combo_down(c: ParsedCombo) -> bool {
     if c.shift != key_down(VK_SHIFT) {
         return false;
     }
+    if key_down(VK_LWIN) || key_down(VK_RWIN) {
+        return false;
+    }
     true
 }
 
-
 const HOTKEY_COUNT: usize = 6;
-const PRINTSCREEN_HOTKEY_ID: i32 = 99;
-const VK_SNAPSHOT: u32 = 0x2C;
-const CLIPBOARD_HOTKEY_ID: i32 = 100;
-const VK_V: u32 = 0x56;
+const HOTKEY_KEYS: [&str; HOTKEY_COUNT] = [
+    "toggleVideoRecord",
+    "capturePhoto",
+    "toggleGamingOverlay",
+    "cycleOverlayLayout",
+    "cycleOverlayPosition",
+    "togglePalette",
+];
 
 /// Id da thread que recebe WM_HOTKEY (usado para pedir o re-registro ao salvar).
 static HOTKEY_THREAD_ID: AtomicU32 = AtomicU32::new(0);
 /// Bit i ligado = o atalho i não pôde ser registrado (outro app já o usa): cai para leitura de teclas.
 static POLL_MASK: AtomicU32 = AtomicU32::new(0);
-
-#[cfg(target_os = "windows")]
-fn apply_windows_printscreen_setting(replace: bool, prev: &mut Option<u32>) {
-    use winreg::enums::HKEY_CURRENT_USER;
-    use winreg::RegKey;
-
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    if replace {
-        if let Ok((key, _)) = hkcu.create_subkey(r"Control Panel\Keyboard") {
-            if prev.is_none() {
-                if let Ok(cur) = key.get_value::<u32, _>("PrintScreenKeyForSnippingEnabled") {
-                    *prev = Some(cur);
-                }
-            }
-            let _ = key.set_value("PrintScreenKeyForSnippingEnabled", &0u32);
-        }
-    } else if let Ok(key) = hkcu.open_subkey_with_flags(
-        r"Control Panel\Keyboard",
-        winreg::enums::KEY_SET_VALUE | winreg::enums::KEY_READ,
-    ) {
-        if let Some(old_val) = prev.take() {
-            let _ = key.set_value("PrintScreenKeyForSnippingEnabled", &old_val);
-        } else {
-            let _ = key.delete_value("PrintScreenKeyForSnippingEnabled");
-        }
-    } else {
-        *prev = None;
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-fn apply_windows_printscreen_setting(_replace: bool, _prev: &mut Option<u32>) {}
-
-/// Restaura a tecla Print Screen para o comportamento original do Windows ao desinstalar.
-pub fn restore_windows_snipping_on_uninstall() {
-    let mut cfg = load_hotkeys_from_disk();
-    if cfg.replace_windows_snipping {
-        apply_windows_printscreen_setting(false, &mut cfg.prev_printscreen_snipping_value);
-        cfg.replace_windows_snipping = false;
-        let _ = persist_hotkeys(&cfg);
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn apply_windows_clipboard_setting(replace: bool, prev: &mut Option<u32>) {
-    use winreg::enums::HKEY_CURRENT_USER;
-    use winreg::RegKey;
-
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    if replace {
-        if let Ok((key, _)) = hkcu.create_subkey(r"Software\Microsoft\Clipboard") {
-            if prev.is_none() {
-                if let Ok(cur) = key.get_value::<u32, _>("EnableClipboardHistory") {
-                    *prev = Some(cur);
-                }
-            }
-            let _ = key.set_value("EnableClipboardHistory", &0u32);
-        }
-    } else if let Ok(key) = hkcu.open_subkey_with_flags(
-        r"Software\Microsoft\Clipboard",
-        winreg::enums::KEY_SET_VALUE | winreg::enums::KEY_READ,
-    ) {
-        if let Some(old_val) = prev.take() {
-            let _ = key.set_value("EnableClipboardHistory", &old_val);
-        } else {
-            let _ = key.delete_value("EnableClipboardHistory");
-        }
-    } else {
-        *prev = None;
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-fn apply_windows_clipboard_setting(_replace: bool, _prev: &mut Option<u32>) {}
-
-/// Restaura o Histórico da Área de Transferência do Windows ao desinstalar.
-pub fn restore_windows_clipboard_on_uninstall() {
-    let mut cfg = load_hotkeys_from_disk();
-    if cfg.replace_windows_clipboard {
-        apply_windows_clipboard_setting(false, &mut cfg.prev_clipboard_history_value);
-        cfg.replace_windows_clipboard = false;
-        let _ = persist_hotkeys(&cfg);
-    }
-}
 
 fn combo_strings(cfg: &HotkeysConfig) -> [String; HOTKEY_COUNT] {
     [
@@ -415,6 +339,7 @@ mod win_hotkeys {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetCurrentThreadId() -> u32;
+        fn GetLastError() -> u32;
     }
 
     const WM_HOTKEY: u32 = 0x0312;
@@ -422,18 +347,33 @@ mod win_hotkeys {
     const MOD_ALT: u32 = 0x0001;
     const MOD_CONTROL: u32 = 0x0002;
     const MOD_SHIFT: u32 = 0x0004;
-    const MOD_WIN: u32 = 0x0008;
     const MOD_NOREPEAT: u32 = 0x4000;
 
-    fn register_all(cfg: &HotkeysConfig) {
+    fn register_all(
+        cfg: &HotkeysConfig,
+        statuses_arc: &Arc<Mutex<Vec<HotkeyRegStatus>>>,
+        app: &tauri::AppHandle,
+        notify_on_conflict: bool,
+    ) {
         let combos = combo_strings(cfg);
         let mut mask: u32 = 0;
+        let mut next_statuses: Vec<HotkeyRegStatus> = Vec::with_capacity(HOTKEY_COUNT);
+        let mut conflicts: Vec<String> = Vec::new();
         for (i, raw) in combos.iter().enumerate() {
             let id = (i + 1) as i32;
             unsafe {
                 let _ = UnregisterHotKey(0, id);
             }
-            let Some(c) = parse_combo(raw) else { continue };
+            let Some(c) = parse_combo(raw) else {
+                next_statuses.push(HotkeyRegStatus {
+                    key: HOTKEY_KEYS[i].to_string(),
+                    combo: raw.clone(),
+                    registered: false,
+                    error_code: 0,
+                    using_fallback: false,
+                });
+                continue;
+            };
             let mut mods = MOD_NOREPEAT;
             if c.ctrl {
                 mods |= MOD_CONTROL;
@@ -445,27 +385,34 @@ mod win_hotkeys {
                 mods |= MOD_SHIFT;
             }
             let ok = unsafe { RegisterHotKey(0, id, mods, c.vk as u32) } != 0;
+            let err = if ok { 0 } else { unsafe { GetLastError() } };
             if !ok {
                 mask |= 1 << i;
+                conflicts.push(raw.clone());
             }
+            next_statuses.push(HotkeyRegStatus {
+                key: HOTKEY_KEYS[i].to_string(),
+                combo: raw.clone(),
+                registered: ok,
+                error_code: err,
+                using_fallback: !ok,
+            });
         }
         POLL_MASK.store(mask, Ordering::Relaxed);
-
-        // Registra (ou libera) a tecla Print Screen quando "Substituir Ferramenta de Captura" estiver ativa.
-        unsafe {
-            let _ = UnregisterHotKey(0, PRINTSCREEN_HOTKEY_ID);
-            if cfg.replace_windows_snipping {
-                let _ = RegisterHotKey(0, PRINTSCREEN_HOTKEY_ID, MOD_NOREPEAT, VK_SNAPSHOT);
-            }
+        if let Ok(mut g) = statuses_arc.lock() {
+            *g = next_statuses.clone();
         }
-
-        // Tenta registrar (ou libera) Win + V quando "Substituir Área de Transferência" estiver ativa.
-        // Caso o explorer.exe já reserve Win + V, falha silenciosamente mantendo o atalho principal do WR Palette.
-        unsafe {
-            let _ = UnregisterHotKey(0, CLIPBOARD_HOTKEY_ID);
-            if cfg.replace_windows_clipboard {
-                let _ = RegisterHotKey(0, CLIPBOARD_HOTKEY_ID, MOD_WIN | MOD_NOREPEAT, VK_V);
-            }
+        if let Some(m) = app.get_webview_window("main") {
+            let _ = m.emit("wr-hotkeys-status-updated", &next_statuses);
+        }
+        if notify_on_conflict && !conflicts.is_empty() {
+            crate::show_tray_toast_public(
+                app.clone(),
+                &format!(
+                    "Atalho em conflito ({}): ajuste em Configurações → Atalhos Globais.",
+                    conflicts.join(", ")
+                ),
+            );
         }
     }
 
@@ -478,10 +425,15 @@ mod win_hotkeys {
         }
     }
 
-    pub fn start(app: tauri::AppHandle, cfg_arc: Arc<Mutex<HotkeysConfig>>) {
+    pub fn start(
+        app: tauri::AppHandle,
+        cfg_arc: Arc<Mutex<HotkeysConfig>>,
+        statuses_arc: Arc<Mutex<Vec<HotkeyRegStatus>>>,
+    ) {
         // 1) Thread com fila de mensagens: recebe WM_HOTKEY sem ficar lendo o teclado.
         let app_msg = app.clone();
         let cfg_msg = Arc::clone(&cfg_arc);
+        let st_msg = Arc::clone(&statuses_arc);
         std::thread::spawn(move || {
             let mut msg = Msg {
                 hwnd: 0,
@@ -498,7 +450,7 @@ mod win_hotkeys {
                 HOTKEY_THREAD_ID.store(GetCurrentThreadId(), Ordering::Relaxed);
             }
             if let Ok(cfg) = cfg_msg.lock().map(|g| g.clone()) {
-                register_all(&cfg);
+                register_all(&cfg, &st_msg, &app_msg, true);
             }
             loop {
                 let r = unsafe { GetMessageW(&mut msg, 0, 0, 0) };
@@ -507,23 +459,17 @@ mod win_hotkeys {
                 }
                 match msg.message {
                     WM_HOTKEY => {
-                        if msg.w_param as i32 == PRINTSCREEN_HOTKEY_ID {
-                            dispatch_hotkey(&app_msg, 1, "PrintScreen".to_string());
-                        } else if msg.w_param as i32 == CLIPBOARD_HOTKEY_ID {
-                            dispatch_hotkey(&app_msg, 5, "Win+V".to_string());
-                        } else {
-                            let idx = (msg.w_param as usize).saturating_sub(1);
-                            if idx < HOTKEY_COUNT {
-                                if let Ok(cfg) = cfg_msg.lock().map(|g| g.clone()) {
-                                    let label = combo_strings(&cfg)[idx].clone();
-                                    dispatch_hotkey(&app_msg, idx, label);
-                                }
+                        let idx = (msg.w_param as usize).saturating_sub(1);
+                        if idx < HOTKEY_COUNT {
+                            if let Ok(cfg) = cfg_msg.lock().map(|g| g.clone()) {
+                                let label = combo_strings(&cfg)[idx].clone();
+                                dispatch_hotkey(&app_msg, idx, label);
                             }
                         }
                     }
                     WM_RELOAD_HOTKEYS => {
                         if let Ok(cfg) = cfg_msg.lock().map(|g| g.clone()) {
-                            register_all(&cfg);
+                            register_all(&cfg, &st_msg, &app_msg, false);
                         }
                     }
                     _ => {}
@@ -569,26 +515,22 @@ pub fn start_global_hotkeys_service(app: tauri::AppHandle) {
     if state.started.swap(true, Ordering::SeqCst) {
         return;
     }
-    if let Ok(mut cfg) = state.config.lock() {
-        let mut changed = false;
-        if cfg.replace_windows_snipping {
-            apply_windows_printscreen_setting(true, &mut cfg.prev_printscreen_snipping_value);
-            changed = true;
-        }
-        if cfg.replace_windows_clipboard {
-            apply_windows_clipboard_setting(true, &mut cfg.prev_clipboard_history_value);
-            changed = true;
-        }
-        if changed {
-            let _ = persist_hotkeys(&cfg);
-        }
-    }
     let cfg_arc = Arc::clone(&state.config);
+    let statuses_arc = Arc::clone(&state.statuses);
 
     #[cfg(target_os = "windows")]
-    win_hotkeys::start(app, cfg_arc);
+    win_hotkeys::start(app, cfg_arc, statuses_arc);
     #[cfg(not(target_os = "windows"))]
-    let _ = (app, cfg_arc);
+    let _ = (app, cfg_arc, statuses_arc);
+}
+
+#[tauri::command]
+pub fn get_hotkeys_status(state: tauri::State<'_, HotkeysState>) -> Vec<HotkeyRegStatus> {
+    state
+        .statuses
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default()
 }
 
 #[tauri::command]
@@ -606,37 +548,16 @@ pub fn save_hotkeys_config(
     state: tauri::State<'_, HotkeysState>,
     config: HotkeysConfig,
 ) -> Result<HotkeysConfig, String> {
-    let mut next = config;
-    if let Ok(g) = state.config.lock() {
-        if next.prev_printscreen_snipping_value.is_none() {
-            next.prev_printscreen_snipping_value = g.prev_printscreen_snipping_value;
-        }
-        if next.replace_windows_snipping != g.replace_windows_snipping {
-            apply_windows_printscreen_setting(
-                next.replace_windows_snipping,
-                &mut next.prev_printscreen_snipping_value,
-            );
-        }
-        if next.prev_clipboard_history_value.is_none() {
-            next.prev_clipboard_history_value = g.prev_clipboard_history_value;
-        }
-        if next.replace_windows_clipboard != g.replace_windows_clipboard {
-            apply_windows_clipboard_setting(
-                next.replace_windows_clipboard,
-                &mut next.prev_clipboard_history_value,
-            );
-        }
-    }
-    persist_hotkeys(&next)?;
+    persist_hotkeys(&config)?;
     if let Ok(mut g) = state.config.lock() {
-        *g = next.clone();
+        *g = config.clone();
     }
     #[cfg(target_os = "windows")]
     win_hotkeys::request_reload();
     if let Some(m) = app.get_webview_window("main") {
-        let _ = m.emit("wr-hotkeys-updated", &next);
+        let _ = m.emit("wr-hotkeys-updated", &config);
     }
-    Ok(next)
+    Ok(config)
 }
 
 #[cfg(test)]

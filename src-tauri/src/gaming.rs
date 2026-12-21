@@ -1989,8 +1989,10 @@ pub fn activate_gaming_mode_internal(
             if wp_cfg.active_item_id.is_some() && !wp_cfg.paused_manually {
                 wp_cfg.paused_manually = true;
                 wallpaper_paused_by_app = true;
-                if let Some(w) = app.get_webview_window("rocket-wallpaper") {
-                    let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                for (label, w) in app.webview_windows() {
+                    if crate::wallpaper::is_wallpaper_window(&label) {
+                        let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                    }
                 }
                 applied.push("Rocket Wallpaper pausado (0% GPU)".to_string());
             }
@@ -2098,8 +2100,10 @@ pub fn deactivate_gaming_mode_internal(
             if let Ok(mut wp_cfg) = wp_state.config.lock() {
                 if wp_cfg.paused_manually {
                     wp_cfg.paused_manually = false;
-                    if let Some(w) = app.get_webview_window("rocket-wallpaper") {
-                        let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                    for (label, w) in app.webview_windows() {
+                        if crate::wallpaper::is_wallpaper_window(&label) {
+                            let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                        }
                     }
                 }
             }

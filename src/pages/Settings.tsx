@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import pkg from "../../package.json";
 import { UpdateSettingsCard } from "../components/settings/UpdateSettingsCard";
 import type { EstadoAtualizacao } from "../hooks/useAtualizacao";
+import { AutomationsSettingsCard } from "../components/settings/AutomationsSettingsCard";
 import { HotkeysSettingsCard } from "../components/settings/HotkeysSettingsCard";
 import {
   Activity,
@@ -605,6 +606,9 @@ export function Settings({
 
       {/* Global Configurable Keyboard Hotkeys */}
       <HotkeysSettingsCard />
+
+      {/* Automated Rules ("When X happens, do Y") */}
+      <AutomationsSettingsCard />
 
       {/* Engine & About */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">

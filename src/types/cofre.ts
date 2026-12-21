@@ -51,6 +51,29 @@ export interface CofreImportResult {
   skipped: number;
 }
 
+export interface CofreBackupInfo {
+  fileName: string;
+  path: string;
+  sizeBytes: number;
+  createdAtMs: number;
+}
+
+export interface CofreHealthItem {
+  id: string;
+  title: string;
+  reason: string;
+}
+
+export interface CofreHealthReport {
+  totalLogins: number;
+  score: number;
+  weakCount: number;
+  reusedCount: number;
+  oldCount: number;
+  emptyCount: number;
+  issues: CofreHealthItem[];
+}
+
 export const AUTOLOCK_OPTIONS = [1, 5, 15, 30, 60] as const;
 
 export function emptyItem(kind: CofreKind): CofreItem {

@@ -4,6 +4,25 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+## 0.11.18 — 2026-12-21
+
+### Adicionado
+- **WR Palette renovado como Área de Transferência completa:** acompanha os 10 temas e a transparência real do app, abre no monitor do cursor, suporta **colar direto** na janela anterior (`Enter` / `Ctrl+1..9`), botão **Copiar** explícito, **histórico de imagens**, edição inline de snippets, filtros por tipo (*Fixados, Imagens, Links, Cores, Código*) e **exportar/importar snippets fixados**.
+- **Rocket Wallpaper multi-monitor completo:** além de *Estender*, agora inclui **Duplicar** (uma janela por monitor, sem eco de áudio e com sync de loop), **Personalizar por Monitor** e **pausa automática por monitor** em tela cheia.
+- **WR Cofre:** **Saúde do Cofre** (auditoria offline de senhas fracas, reutilizadas, antigas e vazias) e **backup automático local versionado** (últimas 5 cópias criptografadas).
+- **WR Health:** reorganizado em 4 abas ao lado do título (**Visão Geral**, **Limpeza**, **Discos & Bateria**, **Estabilidade**) com relatório de quedas/erros do Windows, linha do tempo de saúde (30 dias), espaço em disco visual e alertas proativos (SSD < 10%, RAM > 92%).
+- **Regras Automáticas** (*Quando X acontecer, faça Y*), **Sobras após desinstalar** em *Programas* e **Editor do Deck** no *WR Connect*.
+- **Atalhos Globais:** aviso discreto de conflito ao abrir o app, badge ao vivo (*Livre / Conflito*) e botão **Testar atalhos**.
+
+### Alterado
+- **WR UpApps:** título corrigido (de *WR Update*) e reorganizado em 4 abas ao lado do título (**Visão Geral**, **Atualizações**, **Instalados**, **Drivers**).
+- **Hardware & Componentes:** 4 cards de resumo no topo (*CPU, GPU, RAM, Armazenamento*) + faixa rápida do sistema.
+- **Inicialização** e **WR Gaming:** cabeçalhos unificados com seletor de abas em pílulas ao lado do título e descrições dinâmicas.
+- Removidas as opções de substituir atalhos do Windows (`Print Screen` / `Win + V`), mantendo apenas os atalhos próprios e estáveis do aplicativo.
+
+### Corrigido
+- `WR Palette`: corrigida a chamada `copy_clipboard_entry` (que enviava `id` em vez de `text`) e a leitura do campo `createdAtEpochMs`.
+
 ## 0.11.17 — 2026-12-20
 
 ### Adicionado

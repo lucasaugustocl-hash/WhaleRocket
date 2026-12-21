@@ -1024,8 +1024,10 @@ pub async fn apply_environment_mode(
                 if let Ok(mut wp_cfg) = wp_state.config.lock() {
                     cfg.eco_paused_wallpaper |= !wp_cfg.paused_manually;
                     wp_cfg.paused_manually = true;
-                    if let Some(w) = app_clone.get_webview_window("rocket-wallpaper") {
-                        let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                    for (label, w) in app_clone.webview_windows() {
+                        if crate::wallpaper::is_wallpaper_window(&label) {
+                            let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                        }
                     }
                 }
                 crate::show_tray_toast_public(
@@ -1044,8 +1046,10 @@ pub async fn apply_environment_mode(
                 if cfg.eco_paused_wallpaper {
                     if let Ok(mut wp_cfg) = wp_state.config.lock() {
                         wp_cfg.paused_manually = false;
-                        if let Some(w) = app_clone.get_webview_window("rocket-wallpaper") {
-                            let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                        for (label, w) in app_clone.webview_windows() {
+                            if crate::wallpaper::is_wallpaper_window(&label) {
+                                let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                            }
                         }
                     }
                     cfg.eco_paused_wallpaper = false;
@@ -1094,9 +1098,64 @@ pub async fn apply_environment_mode(
  * ========================================================================== */
 
 fn position_palette_window(win: &tauri::WebviewWindow) {
-    let w = 600.0_f64;
-    let h = 420.0_f64;
+    let w = 640.0_f64;
+    let h = 500.0_f64;
     let _ = win.set_size(LogicalSize::new(w, h));
+
+    #[cfg(target_os = "windows")]
+    {
+        #[repr(C)]
+        struct Point {
+            x: i32,
+            y: i32,
+        }
+        #[repr(C)]
+        struct Rect {
+            left: i32,
+            top: i32,
+            right: i32,
+            bottom: i32,
+        }
+        #[repr(C)]
+        struct MonitorInfo {
+            cb_size: u32,
+            rc_monitor: Rect,
+            rc_work: Rect,
+            dw_flags: u32,
+        }
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn GetCursorPos(pt: *mut Point) -> i32;
+            fn MonitorFromPoint(pt: Point, dw_flags: u32) -> isize;
+            fn GetMonitorInfoW(h_mon: isize, lpmi: *mut MonitorInfo) -> i32;
+        }
+        const MONITOR_DEFAULTTONEAREST: u32 = 2;
+
+        let mut pt = Point { x: 0, y: 0 };
+        if unsafe { GetCursorPos(&mut pt) } != 0 {
+            let hmon = unsafe { MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST) };
+            if hmon != 0 {
+                let mut mi = MonitorInfo {
+                    cb_size: std::mem::size_of::<MonitorInfo>() as u32,
+                    rc_monitor: Rect { left: 0, top: 0, right: 0, bottom: 0 },
+                    rc_work: Rect { left: 0, top: 0, right: 0, bottom: 0 },
+                    dw_flags: 0,
+                };
+                if unsafe { GetMonitorInfoW(hmon, &mut mi) } != 0 {
+                    let scale = win.scale_factor().unwrap_or(1.0);
+                    let pw = (w * scale) as i32;
+                    let ph = (h * scale) as i32;
+                    let mw = mi.rc_work.right - mi.rc_work.left;
+                    let mh = mi.rc_work.bottom - mi.rc_work.top;
+                    let x = mi.rc_work.left + ((mw - pw) / 2).max(16);
+                    let y = mi.rc_work.top + ((mh - ph) / 4).max(36);
+                    let _ = win.set_position(PhysicalPosition::new(x, y));
+                    return;
+                }
+            }
+        }
+    }
+
     if let Ok(Some(mon)) = win.primary_monitor() {
         let pos = mon.position();
         let sz = mon.size();
@@ -1119,7 +1178,7 @@ fn build_palette_window(app: &tauri::AppHandle, visible: bool) -> Option<tauri::
         WebviewUrl::App("index.html".into()),
     )
     .title("WR Palette")
-    .inner_size(600.0, 420.0)
+    .inner_size(640.0, 500.0)
     .decorations(false)
     .transparent(true)
     .shadow(false)
@@ -1139,13 +1198,14 @@ fn build_palette_window(app: &tauri::AppHandle, visible: bool) -> Option<tauri::
             fn DwmSetWindowAttribute(hwnd: isize, attr: u32, val: *const c_void, sz: u32) -> i32;
         }
         if let Ok(hwnd) = win.hwnd() {
-            let no_round: u32 = 1;
+            let round: u32 = 2; // DWMWCP_ROUND
             let color_none: u32 = 0xFFFF_FFFE;
             unsafe {
-                let _ = DwmSetWindowAttribute(hwnd.0 as isize, 33, &no_round as *const u32 as *const c_void, 4);
+                let _ = DwmSetWindowAttribute(hwnd.0 as isize, 33, &round as *const u32 as *const c_void, 4);
                 let _ = DwmSetWindowAttribute(hwnd.0 as isize, 34, &color_none as *const u32 as *const c_void, 4);
             }
         }
+        crate::apply_theme_vibrancy(&win, "dark", "balanced");
     }
 
     position_palette_window(&win);
@@ -1167,6 +1227,12 @@ pub fn prewarm_wr_palette(app: &tauri::AppHandle) {
     let _ = build_palette_window(app, false);
 }
 
+static PREV_FG_HWND: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+pub fn get_prev_fg_hwnd() -> isize {
+    PREV_FG_HWND.load(Ordering::SeqCst)
+}
+
 pub fn toggle_wr_palette_internal(app: &tauri::AppHandle) {
     let state = app.state::<SuiteProState>();
     let Some(win) = build_palette_window(app, false) else {
@@ -1178,9 +1244,22 @@ pub fn toggle_wr_palette_internal(app: &tauri::AppHandle) {
         return;
     }
 
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn GetForegroundWindow() -> isize;
+        }
+        let fg = unsafe { GetForegroundWindow() };
+        let self_hwnd = win.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+        if fg != 0 && fg != self_hwnd {
+            PREV_FG_HWND.store(fg, Ordering::SeqCst);
+        }
+    }
+
     state.palette_opened_at_ms.store(now_ms(), Ordering::SeqCst);
     position_palette_window(&win);
-    let _ = win.emit("wr-palette-opened", ());
+    let _ = win.emit("wr-palette-opened", serde_json::json!({}));
     let _ = win.show();
     let _ = win.set_focus();
     #[cfg(target_os = "windows")]

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { CofreHealthPanel } from "./CofreHealthPanel";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   Check,
@@ -1114,6 +1115,8 @@ function SettingsTab({
           Escolher arquivo CSV
         </button>
       </section>
+
+      <CofreHealthPanel onRestored={onLock} />
 
       <section className="wr-glass-card space-y-3 rounded-2xl p-5">
         <h3 className="text-sm font-semibold text-[var(--text-primary)]">Backup do cofre</h3>

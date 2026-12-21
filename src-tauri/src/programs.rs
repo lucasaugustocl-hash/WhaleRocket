@@ -536,3 +536,117 @@ $map | ConvertTo-Json -Compress
     .await
     .map_err(|e| format!("Erro interno ao extrair ícones: {}", e))?
 }
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct UninstallLeftover {
+    pub path: String,
+    pub label: String,
+    pub size_bytes: u64,
+}
+
+fn leftover_roots() -> Vec<(&'static str, std::path::PathBuf)> {
+    let mut roots = Vec::new();
+    if let Some(v) = std::env::var_os("APPDATA") {
+        roots.push(("AppData\\Roaming", std::path::PathBuf::from(v)));
+    }
+    if let Some(v) = std::env::var_os("LOCALAPPDATA") {
+        roots.push(("AppData\\Local", std::path::PathBuf::from(v)));
+    }
+    if let Some(v) = std::env::var_os("PROGRAMDATA") {
+        roots.push(("ProgramData", std::path::PathBuf::from(v)));
+    }
+    roots
+}
+
+/// Procura pastas órfãs em AppData/ProgramData relacionadas a um app desinstalado (somente leitura).
+#[tauri::command]
+pub async fn find_uninstall_leftovers(
+    app_name: String,
+    publisher: Option<String>,
+) -> Result<Vec<UninstallLeftover>, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<UninstallLeftover>, String> {
+        let mut tokens: Vec<String> = Vec::new();
+        for raw in [Some(app_name), publisher] {
+            if let Some(s) = raw {
+                let norm = s.trim().to_ascii_lowercase();
+                if norm.len() >= 4 {
+                    tokens.push(norm);
+                }
+            }
+        }
+        if tokens.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut out = Vec::new();
+        for (label, root) in leftover_roots() {
+            let Ok(rd) = std::fs::read_dir(&root) else {
+                continue;
+            };
+            for entry in rd.flatten() {
+                let p = entry.path();
+                if !p.is_dir() {
+                    continue;
+                }
+                let name = p
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if name.len() < 4 || name == "microsoft" || name == "windows" || name == "packages" {
+                    continue;
+                }
+                if tokens.iter().any(|t| name == *t || (t.len() >= 5 && name.contains(t))) {
+                    let mut size: u64 = 0;
+                    for w in walkdir::WalkDir::new(&p)
+                        .max_depth(3)
+                        .follow_links(false)
+                        .into_iter()
+                        .flatten()
+                    {
+                        if w.file_type().is_file() {
+                            size = size.saturating_add(w.metadata().map(|m| m.len()).unwrap_or(0));
+                        }
+                    }
+                    out.push(UninstallLeftover {
+                        path: p.to_string_lossy().to_string(),
+                        label: format!("{}\\{}", label, p.file_name().unwrap_or_default().to_string_lossy()),
+                        size_bytes: size,
+                    });
+                }
+            }
+        }
+        out.sort_by(|a, b| b.size_bytes.cmp(&a.size_bytes));
+        out.truncate(20);
+        Ok(out)
+    })
+    .await
+    .map_err(|e| format!("Erro ao procurar sobras: {}", e))?
+}
+
+/// Remove apenas pastas confirmadas pelo usuário dentro de AppData/ProgramData.
+#[tauri::command]
+pub async fn remove_uninstall_leftovers(paths: Vec<String>) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<usize, String> {
+        let roots: Vec<std::path::PathBuf> = leftover_roots()
+            .into_iter()
+            .map(|(_, r)| r)
+            .collect();
+        let mut removed = 0usize;
+        for raw in paths {
+            let p = std::path::PathBuf::from(&raw);
+            if !p.exists() || !p.is_dir() {
+                continue;
+            }
+            let safe = roots.iter().any(|r| {
+                p.starts_with(r) && p != *r && p.parent() == Some(r.as_path())
+            });
+            if safe && std::fs::remove_dir_all(&p).is_ok() {
+                removed += 1;
+            }
+        }
+        Ok(removed)
+    })
+    .await
+    .map_err(|e| format!("Erro ao remover sobras: {}", e))?
+}

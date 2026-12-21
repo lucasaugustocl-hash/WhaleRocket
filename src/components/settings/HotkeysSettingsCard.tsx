@@ -1,7 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Camera, ClipboardList, Keyboard, RotateCcw } from "lucide-react";
+import { listen } from "@tauri-apps/api/event";
+import { AlertTriangle, CheckCircle2, Keyboard, RefreshCw, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { WrToggleSwitch } from "../WrToggleSwitch";
+
+interface HotkeyRegStatus {
+  key: string;
+  combo: string;
+  registered: boolean;
+  errorCode: number;
+  usingFallback: boolean;
+}
 
 export interface HotkeysConfig {
   toggleVideoRecord: string;
@@ -10,10 +18,6 @@ export interface HotkeysConfig {
   cycleOverlayLayout: string;
   cycleOverlayPosition: string;
   togglePalette: string;
-  replaceWindowsSnipping?: boolean;
-  prevPrintscreenSnippingValue?: number | null;
-  replaceWindowsClipboard?: boolean;
-  prevClipboardHistoryValue?: number | null;
 }
 
 const DEFAULT_HOTKEYS: HotkeysConfig = {
@@ -23,8 +27,6 @@ const DEFAULT_HOTKEYS: HotkeysConfig = {
   cycleOverlayLayout: "AltGr+F11",
   cycleOverlayPosition: "AltGr+F7",
   togglePalette: "Ctrl+Alt+Space",
-  replaceWindowsSnipping: false,
-  replaceWindowsClipboard: false,
 };
 
 const KNOWN_MARKET_CONFLICTS: Record<string, string> = {
@@ -38,23 +40,15 @@ const KNOWN_MARKET_CONFLICTS: Record<string, string> = {
   "ALT+F4": "Fechar janela do Windows",
 };
 
-type HotkeyActionKey = Exclude<
-  keyof HotkeysConfig,
-  | "replaceWindowsSnipping"
-  | "prevPrintscreenSnippingValue"
-  | "replaceWindowsClipboard"
-  | "prevClipboardHistoryValue"
->;
-
 const HOTKEY_FIELDS: {
-  key: HotkeyActionKey;
+  key: keyof HotkeysConfig;
   label: string;
   desc: string;
 }[] = [
   {
     key: "togglePalette",
-    label: "Abrir / Fechar WR Palette (Busca Rápida)",
-    desc: "Abre a barra flutuante de comandos, calculadora, modos de ambiente e busca no WR Clipe.",
+    label: "Abrir / Fechar WR Palette (Área de Transferência)",
+    desc: "Abre o histórico completo da área de transferência com busca, filtros, prévia e itens fixados.",
   },
   {
     key: "toggleVideoRecord",
@@ -139,9 +133,17 @@ function formatKeyEventToCombo(e: KeyboardEvent): string | null {
 
 export function HotkeysSettingsCard() {
   const [hotkeys, setHotkeys] = useState<HotkeysConfig>(DEFAULT_HOTKEYS);
-  const [recordingKey, setRecordingKey] = useState<HotkeyActionKey | null>(null);
+  const [recordingKey, setRecordingKey] = useState<keyof HotkeysConfig | null>(null);
   const [savedHint, setSavedHint] = useState<string | null>(null);
   const [conflictWarn, setConflictWarn] = useState<string | null>(null);
+  const [statuses, setStatuses] = useState<Record<string, HotkeyRegStatus>>({});
+  const [testingStatus, setTestingStatus] = useState(false);
+
+  const applyStatuses = (list: HotkeyRegStatus[]) => {
+    const map: Record<string, HotkeyRegStatus> = {};
+    for (const s of list) map[s.key] = s;
+    setStatuses(map);
+  };
 
   useEffect(() => {
     invoke<HotkeysConfig>("get_hotkeys_config")
@@ -149,7 +151,47 @@ export function HotkeysSettingsCard() {
         if (cfg) setHotkeys(cfg);
       })
       .catch(() => {});
+    invoke<HotkeyRegStatus[]>("get_hotkeys_status")
+      .then((list) => {
+        if (Array.isArray(list)) applyStatuses(list);
+      })
+      .catch(() => {});
+    const unlisten = listen<HotkeyRegStatus[]>(
+      "wr-hotkeys-status-updated",
+      (ev) => {
+        if (Array.isArray(ev.payload)) applyStatuses(ev.payload);
+      }
+    );
+    return () => {
+      unlisten.then((fn) => fn()).catch(() => {});
+    };
   }, []);
+
+  const handleTestHotkeys = async () => {
+    setTestingStatus(true);
+    try {
+      const list = await invoke<HotkeyRegStatus[]>("get_hotkeys_status");
+      if (Array.isArray(list)) {
+        applyStatuses(list);
+        const conflicts = list.filter((s) => !s.registered && s.combo);
+        if (conflicts.length > 0) {
+          setConflictWarn(
+            `Conflito detectado em: ${conflicts
+              .map((c) => c.combo)
+              .join(", ")}. Outro app já usa esse atalho — recomendamos trocar.`
+          );
+        } else {
+          setConflictWarn(null);
+          setSavedHint("Todos os atalhos estão livres e ativos!");
+          window.setTimeout(() => setSavedHint(null), 2400);
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      setTestingStatus(false);
+    }
+  };
 
   const persist = async (next: HotkeysConfig) => {
     setHotkeys(next);
@@ -229,6 +271,15 @@ export function HotkeysSettingsCard() {
           )}
           <button
             type="button"
+            onClick={() => void handleTestHotkeys()}
+            disabled={testingStatus}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3 w-3 ${testingStatus ? "animate-spin" : ""}`} />
+            Testar atalhos
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setConflictWarn(null);
               void persist(DEFAULT_HOTKEYS);
@@ -247,46 +298,6 @@ export function HotkeysSettingsCard() {
         </div>
       )}
 
-      <div className="mb-3 flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <Camera className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-green-text)]" />
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-[var(--text-primary)]">
-              Usar WR Live no lugar da Ferramenta de Captura do Windows (Print Screen)
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              Desativa a abertura da Ferramenta de Captura pela tecla PrtSc e abre o WR Live em modo foto. Totalmente reversível ao desligar ou desinstalar.
-            </p>
-          </div>
-        </div>
-        <WrToggleSwitch
-          checked={Boolean(hotkeys.replaceWindowsSnipping)}
-          onChange={(next) => {
-            void persist({ ...hotkeys, replaceWindowsSnipping: next });
-          }}
-        />
-      </div>
-
-      <div className="mb-3 flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-green-text)]" />
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-[var(--text-primary)]">
-              Usar WR Palette no lugar da Área de Transferência do Windows (Win + V)
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              Desativa o histórico nativo do Windows e tenta usar Win + V para abrir o WR Palette / WR Clipe (caso o Windows reserve Win + V, o atalho principal continua funcionando). Totalmente reversível ao desligar ou desinstalar.
-            </p>
-          </div>
-        </div>
-        <WrToggleSwitch
-          checked={Boolean(hotkeys.replaceWindowsClipboard)}
-          onChange={(next) => {
-            void persist({ ...hotkeys, replaceWindowsClipboard: next });
-          }}
-        />
-      </div>
-
       <div className="space-y-2.5">
         {HOTKEY_FIELDS.map((field) => {
           const isRec = recordingKey === field.key;
@@ -296,9 +307,26 @@ export function HotkeysSettingsCard() {
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-[var(--text-primary)]">
-                  {field.label}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium text-[var(--text-primary)]">
+                    {field.label}
+                  </p>
+                  {statuses[field.key] &&
+                    (statuses[field.key].registered ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#22c55e]/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-[var(--accent-green-text)]">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                        Livre
+                      </span>
+                    ) : (
+                      <span
+                        title={`Código Win32: ${statuses[field.key].errorCode}`}
+                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-300"
+                      >
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        Conflito
+                      </span>
+                    ))}
+                </div>
                 <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   {field.desc}
                 </p>

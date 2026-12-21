@@ -803,6 +803,57 @@ export function WrWallpaperTab() {
               </div>
             </div>
           </div>
+
+          {config.monitorTarget === "per-monitor" && (
+            <div className="mt-3 rounded-xl bg-[var(--bg-subtle)] p-3">
+              <p className="mb-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+                Escolha o wallpaper para cada monitor
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {monitors
+                  .filter((m) => m.id.startsWith("monitor-"))
+                  .map((m) => {
+                    const currentVal =
+                      config.perMonitorItems?.[m.id] ||
+                      config.activeItemId ||
+                      "";
+                    return (
+                      <div key={m.id}>
+                        <label className="text-[10.5px] font-medium text-[var(--text-muted)]">
+                          {m.label}
+                        </label>
+                        <select
+                          value={currentVal}
+                          onChange={(e) => {
+                            const nextMap = {
+                              ...(config.perMonitorItems || {}),
+                              [m.id]: e.target.value,
+                            };
+                            saveConfig({
+                              ...config,
+                              perMonitorItems: nextMap,
+                            });
+                          }}
+                          className="mt-1 w-full rounded-xl bg-[var(--bg-input)] px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none"
+                        >
+                          <option value="">Usar wallpaper principal</option>
+                          {BUILTIN_SCENES.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Cena: {s.name}
+                            </option>
+                          ))}
+                          {config.items.map((it) => (
+                            <option key={it.id} value={it.id}>
+                              {it.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

@@ -14,6 +14,7 @@ import {
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from "../components/cofre/cofreUi";
+import { ConnectDeckEditor } from "../components/connect/ConnectDeckEditor";
 import { ConnectLevelPicker } from "../components/ConnectLevelPicker";
 import { ConnectPhoneAppCard } from "../components/ConnectPhoneAppCard";
 import { ModuleWhaleEmblem } from "../components/ModuleWhaleEmblem";
@@ -418,6 +419,8 @@ export function WrConnect({ theme }: { theme: AppTheme }) {
               </ul>
             )}
           </section>
+
+          <ConnectDeckEditor />
         </div>
       )}
     </div>

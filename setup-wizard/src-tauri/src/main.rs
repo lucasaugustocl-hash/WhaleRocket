@@ -252,14 +252,10 @@ async fn run_installation(
     create_desktop_shortcut: bool,
     enable_auto_start: bool,
     install_cofre_extension: Option<bool>,
-    replace_windows_snipping: Option<bool>,
-    replace_windows_clipboard: Option<bool>,
     is_update: Option<bool>,
 ) -> Result<String, String> {
     let app_clone = app.clone();
     let with_cofre_ext = install_cofre_extension.unwrap_or(true);
-    let with_replace_snipping = replace_windows_snipping.unwrap_or(false);
-    let with_replace_clipboard = replace_windows_clipboard.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
         let target_dir = PathBuf::from(install_dir.trim());
         let updating = is_update.unwrap_or(false)
@@ -321,9 +317,9 @@ async fn run_installation(
             &app_clone,
             28,
             if updating {
-                "Preparando atualização para Whale Rocket Suite v0.11.17 Beta..."
+                "Preparando atualização para Whale Rocket Suite v0.11.18 Beta..."
             } else {
-                "Preparando pacote Whale Rocket Suite v0.11.17 Beta..."
+                "Preparando pacote Whale Rocket Suite v0.11.18 Beta..."
             },
         );
         let temp_zip = std::env::temp_dir().join(format!(
@@ -441,88 +437,6 @@ foreach ($t in $targets) {{
             let _ = std::fs::remove_dir_all(target_dir.join("extension"));
         }
 
-        // Opcional: substituir a Ferramenta de Captura do Windows (tecla Print Screen) pelo WR Live.
-        if with_replace_snipping {
-            emit_prog(
-                &app_clone,
-                68,
-                "Configurando tecla Print Screen para abrir o WR Live...",
-            );
-            let snip_script = r#"
-$ErrorActionPreference = 'SilentlyContinue'
-$kbPath = 'HKCU:\Control Panel\Keyboard'
-$prev = $null
-if (Test-Path $kbPath) {
-  $p = Get-ItemProperty -Path $kbPath -Name 'PrintScreenKeyForSnippingEnabled' -ErrorAction SilentlyContinue
-  if ($null -ne $p -and $null -ne $p.PrintScreenKeyForSnippingEnabled) {
-    $prev = [int]$p.PrintScreenKeyForSnippingEnabled
-  }
-} else {
-  New-Item -Path $kbPath -Force | Out-Null
-}
-Set-ItemProperty -Path $kbPath -Name 'PrintScreenKeyForSnippingEnabled' -Value 0 -Type DWord -Force
-
-$cfgDir = Join-Path $env:APPDATA 'WhaleRocket'
-New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
-$cfgPath = Join-Path $cfgDir 'hotkeys.json'
-$cfg = @{}
-if (Test-Path $cfgPath) {
-  try {
-    $raw = Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($prop in $raw.PSObject.Properties) { $cfg[$prop.Name] = $prop.Value }
-  } catch {}
-}
-$cfg['replaceWindowsSnipping'] = $true
-if (-not $cfg.ContainsKey('prevPrintscreenSnippingValue') -or $null -eq $cfg['prevPrintscreenSnippingValue']) {
-  $cfg['prevPrintscreenSnippingValue'] = $prev
-}
-$json = $cfg | ConvertTo-Json -Depth 4
-[System.IO.File]::WriteAllText($cfgPath, $json, [System.Text.UTF8Encoding]::new($false))
-"#;
-            let _ = Command::new("powershell.exe")
-                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", snip_script])
-                .creation_flags(CREATE_NO_WINDOW)
-                .output();
-        }
-
-        // Opcional: usar WR Palette / WR Clipe no lugar da Área de Transferência do Windows (Win + V).
-        if with_replace_clipboard {
-            let clip_script = r#"
-$ErrorActionPreference = 'SilentlyContinue'
-$clipPath = 'HKCU:\Software\Microsoft\Clipboard'
-if (-not (Test-Path $clipPath)) { New-Item -Path $clipPath -Force | Out-Null }
-$prev = $null
-try {
-  $v = Get-ItemProperty -Path $clipPath -Name 'EnableClipboardHistory' -ErrorAction SilentlyContinue
-  if ($null -ne $v -and $null -ne $v.EnableClipboardHistory) {
-    $prev = [int]$v.EnableClipboardHistory
-  }
-} catch {}
-Set-ItemProperty -Path $clipPath -Name 'EnableClipboardHistory' -Value 0 -Type DWord -Force
-
-$cfgDir = Join-Path $env:APPDATA 'WhaleRocket'
-New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
-$cfgPath = Join-Path $cfgDir 'hotkeys.json'
-$cfg = @{}
-if (Test-Path $cfgPath) {
-  try {
-    $raw = Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($prop in $raw.PSObject.Properties) { $cfg[$prop.Name] = $prop.Value }
-  } catch {}
-}
-$cfg['replaceWindowsClipboard'] = $true
-if (-not $cfg.ContainsKey('prevClipboardHistoryValue') -or $null -eq $cfg['prevClipboardHistoryValue']) {
-  $cfg['prevClipboardHistoryValue'] = $prev
-}
-$json = $cfg | ConvertTo-Json -Depth 4
-[System.IO.File]::WriteAllText($cfgPath, $json, [System.Text.UTF8Encoding]::new($false))
-"#;
-            let _ = Command::new("powershell.exe")
-                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", clip_script])
-                .creation_flags(CREATE_NO_WINDOW)
-                .output();
-        }
-
         // Driver PawnIO (assinado, compatível com Integridade da Memória): leitura da temperatura exata da CPU.
         // Só instala se ainda não existir; falha aqui nunca impede a instalação do app (usa fallbacks do Windows).
         let pawnio_installed = Command::new("sc.exe")
@@ -589,7 +503,7 @@ $smLnk = $ws.CreateShortcut((Join-Path $smFolder 'Whale Rocket Suite.lnk'))
 $smLnk.TargetPath = $exe
 $smLnk.WorkingDirectory = $dir
 $smLnk.IconLocation = "$exe,0"
-$smLnk.Description = 'Whale Rocket Suite v0.11.17 Beta'
+$smLnk.Description = 'Whale Rocket Suite v0.11.18 Beta'
 $smLnk.Save()
 
 $uninstLnk = $ws.CreateShortcut((Join-Path $smFolder 'Desinstalar Whale Rocket Suite.lnk'))
@@ -607,7 +521,7 @@ if ({}) {{
   $dLnk.TargetPath = $exe
   $dLnk.WorkingDirectory = $dir
   $dLnk.IconLocation = "$exe,0"
-  $dLnk.Description = 'Whale Rocket Suite v0.11.17 Beta'
+  $dLnk.Description = 'Whale Rocket Suite v0.11.18 Beta'
   $dLnk.Save()
 }}
 
@@ -646,7 +560,7 @@ $sizeBytes = (Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction Silent
 $estKb = [int][Math]::Max(1024, [Math]::Round($sizeBytes / 1024))
 New-Item -Path $regPath -Force | Out-Null
 Set-ItemProperty -Path $regPath -Name 'DisplayName' -Value 'Whale Rocket Suite (Beta)' -Force
-Set-ItemProperty -Path $regPath -Name 'DisplayVersion' -Value '0.11.17 Beta' -Force
+Set-ItemProperty -Path $regPath -Name 'DisplayVersion' -Value '0.11.18 Beta' -Force
 Set-ItemProperty -Path $regPath -Name 'Publisher' -Value 'Whale Rocket' -Force
 Set-ItemProperty -Path $regPath -Name 'InstallLocation' -Value $dir -Force
 Set-ItemProperty -Path $regPath -Name 'DisplayIcon' -Value "$exe,0" -Force

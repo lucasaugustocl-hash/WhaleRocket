@@ -962,9 +962,187 @@ fn write_vault_file(bytes: &[u8]) -> Result<(), String> {
     std::fs::write(&tmp, bytes).map_err(|_| "Não foi possível salvar o cofre no disco.".to_string())?;
     if path.exists() {
         let _ = std::fs::copy(&path, path.with_extension("wrvault.bak"));
+        save_versioned_backup(&path);
     }
     std::fs::rename(&tmp, &path).map_err(|_| "Não foi possível salvar o cofre no disco.".to_string())?;
     Ok(())
+}
+
+fn backups_dir() -> PathBuf {
+    data_dir().join("cofre-backups")
+}
+
+/// Mantém até 5 cópias criptografadas versionadas (nunca em texto aberto).
+fn save_versioned_backup(src: &Path) {
+    let dir = backups_dir();
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let ts = now_ms();
+    let dst = dir.join(format!("cofre-{}.wrvault", ts));
+    if std::fs::copy(src, &dst).is_err() {
+        return;
+    }
+    let mut entries: Vec<(String, PathBuf)> = std::fs::read_dir(&dir)
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_str()?.to_string();
+            if name.starts_with("cofre-") && name.ends_with(".wrvault") {
+                Some((name, p))
+            } else {
+                None
+            }
+        })
+        .collect();
+    entries.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, old_path) in entries.into_iter().skip(5) {
+        let _ = std::fs::remove_file(old_path);
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CofreBackupInfo {
+    pub file_name: String,
+    pub path: String,
+    pub size_bytes: u64,
+    pub created_at_ms: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CofreHealthItem {
+    pub id: String,
+    pub title: String,
+    pub reason: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CofreHealthReport {
+    pub total_logins: usize,
+    pub score: u32,
+    pub weak_count: usize,
+    pub reused_count: usize,
+    pub old_count: usize,
+    pub empty_count: usize,
+    pub issues: Vec<CofreHealthItem>,
+}
+
+fn is_weak_password(pw: &str) -> bool {
+    if pw.len() < 10 {
+        return true;
+    }
+    let has_upper = pw.chars().any(|c| c.is_ascii_uppercase());
+    let has_lower = pw.chars().any(|c| c.is_ascii_lowercase());
+    let has_digit = pw.chars().any(|c| c.is_ascii_digit());
+    let has_sym = pw.chars().any(|c| !c.is_ascii_alphanumeric());
+    let classes = (has_upper as u8) + (has_lower as u8) + (has_digit as u8) + (has_sym as u8);
+    classes < 3
+}
+
+#[tauri::command]
+pub fn cofre_health_report(state: tauri::State<'_, CofreState>) -> Result<CofreHealthReport, String> {
+    let g = state.lock_inner()?;
+    if g.key.is_none() || g.header.is_none() {
+        return Err("O cofre está bloqueado.".to_string());
+    }
+    let inner = &*g;
+    let mut pw_counts: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    let logins: Vec<&CofreItem> = inner.items.iter().filter(|i| i.kind == "login").collect();
+    for it in &logins {
+        if !it.password.is_empty() {
+            *pw_counts.entry(it.password.as_str()).or_insert(0) += 1;
+        }
+    }
+    let now_s = now_ms() / 1000;
+    let old_cutoff_secs: u64 = 180 * 24 * 60 * 60;
+    let mut weak_count = 0usize;
+    let mut reused_count = 0usize;
+    let mut old_count = 0usize;
+    let mut empty_count = 0usize;
+    let mut issues: Vec<CofreHealthItem> = Vec::new();
+
+    for it in &logins {
+        let mut reasons: Vec<&str> = Vec::new();
+        if it.password.is_empty() {
+            empty_count += 1;
+            reasons.push("Sem senha");
+        } else {
+            if is_weak_password(&it.password) {
+                weak_count += 1;
+                reasons.push("Senha fraca");
+            }
+            if pw_counts.get(it.password.as_str()).copied().unwrap_or(0) > 1 {
+                reused_count += 1;
+                reasons.push("Reutilizada");
+            }
+        }
+        let updated_s = if it.updated_at > 1_000_000_000_000 {
+            it.updated_at / 1000
+        } else {
+            it.updated_at
+        };
+        if updated_s > 0 && now_s.saturating_sub(updated_s) > old_cutoff_secs {
+            old_count += 1;
+            reasons.push("Antiga (+180 dias)");
+        }
+        if !reasons.is_empty() && issues.len() < 40 {
+            issues.push(CofreHealthItem {
+                id: it.id.clone(),
+                title: it.title.clone(),
+                reason: reasons.join(" • "),
+            });
+        }
+    }
+
+    let penalty = (weak_count * 12 + reused_count * 10 + empty_count * 15 + old_count * 3) as i32;
+    let score = (100 - penalty).clamp(0, 100) as u32;
+    Ok(CofreHealthReport {
+        total_logins: logins.len(),
+        score,
+        weak_count,
+        reused_count,
+        old_count,
+        empty_count,
+        issues,
+    })
+}
+
+#[tauri::command]
+pub fn cofre_list_backups() -> Vec<CofreBackupInfo> {
+    let dir = backups_dir();
+    let mut out: Vec<CofreBackupInfo> = std::fs::read_dir(&dir)
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_str()?.to_string();
+            if !name.starts_with("cofre-") || !name.ends_with(".wrvault") {
+                return None;
+            }
+            let ts = name
+                .trim_start_matches("cofre-")
+                .trim_end_matches(".wrvault")
+                .parse::<u64>()
+                .unwrap_or(0);
+            let size_bytes = e.metadata().map(|m| m.len()).unwrap_or(0);
+            Some(CofreBackupInfo {
+                file_name: name,
+                path: p.to_string_lossy().to_string(),
+                size_bytes,
+                created_at_ms: ts,
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms));
+    out
 }
 
 fn read_vault_file() -> Result<Vec<u8>, String> {

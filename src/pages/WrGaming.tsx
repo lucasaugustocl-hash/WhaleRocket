@@ -579,62 +579,65 @@ export function WrGaming({ theme }: WrGamingProps) {
   if (!config) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 pb-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-3.5">
           <ModuleWhaleEmblem module="gaming" theme={theme} />
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
                 WR Gaming
               </h1>
+              <nav className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
+                {(
+                  [
+                    { id: "boost", label: "Modo Gamer", icon: Rocket },
+                    { id: "overlay", label: "Overlay FPS", icon: Gauge },
+                    { id: "live", label: "WR Live", icon: Video },
+                    { id: "clipe", label: "WR Palette", icon: ClipboardList },
+                    { id: "sync", label: "WR Sync", icon: FolderSync },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                        active
+                          ? "bg-[#22c55e] text-slate-950 shadow-sm"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </nav>
               {session.active && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#22c55e]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#4ade80]">
                   <Flame className="h-3 w-3" />
-                  Modo Gamer Ativo • {fmtSession(elapsedSec)}
+                  Ativo • {fmtSession(elapsedSec)}
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-sm text-[var(--text-muted)]">
-              Otimize o PC para jogar, monitore FPS na tela, grave partidas,
-              e organize seus atalhos em um só lugar.
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              {tab === "boost"
+                ? "Ative o Modo Gamer reversível para priorizar jogos, energia e reduzir distrações."
+                : tab === "overlay"
+                  ? "Configure o HUD de FPS, clocks e temperaturas durante as partidas sem interferir em anti-cheat."
+                  : tab === "live"
+                    ? "Tire prints, grave partidas em MP4, extraia texto da tela e configure atalhos de captura."
+                    : tab === "clipe"
+                      ? "Gerencie o histórico da área de transferência e snippets fixados do WR Palette."
+                      : "Exporte e importe perfis locais (.wrprofile) para levar suas configurações para outro PC."}
             </p>
           </div>
         </div>
       </header>
-
-      {/* Compact Submenu for all WR Gaming tools */}
-      <nav className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[var(--bg-subtle)] p-1.5">
-        {(
-          [
-            { id: "boost", label: "Modo Gamer", icon: Rocket, accent: "green" },
-            { id: "overlay", label: "Overlay FPS", icon: Gauge, accent: "purple" },
-            { id: "live", label: "WR Live", icon: Video, accent: "green" },
-            { id: "clipe", label: "WR Clipe", icon: ClipboardList, accent: "green" },
-            { id: "sync", label: "WR Sync", icon: FolderSync, accent: "purple" },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
-                active
-                  ? item.accent === "purple"
-                    ? "bg-purple-600 text-white shadow-sm"
-                    : "bg-[#22c55e] text-slate-950 shadow-sm"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
 
       {tab === "live" ? (
         <WrLive theme={theme} embedded={true} />

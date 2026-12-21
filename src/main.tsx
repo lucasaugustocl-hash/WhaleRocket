@@ -31,7 +31,8 @@ const isTrayToastWindow =
 const isTrayMenuWindow = windowLabel === "tray-menu";
 const isLiveOverlayWindow =
   windowLabel === "live-overlay" || search.includes("overlay=live");
-const isRocketWallpaperWindow = windowLabel === "rocket-wallpaper";
+const isRocketWallpaperWindow =
+  windowLabel === "rocket-wallpaper" || windowLabel.startsWith("rocket-wallpaper-");
 const isRocketBootWindow = windowLabel === "rocket-boot";
 const isGamingOverlayWindow = windowLabel === "wr-gaming-overlay";
 const isWrPaletteWindow = windowLabel === "wr-palette";

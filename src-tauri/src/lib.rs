@@ -1,4 +1,5 @@
 mod atualizacao;
+mod automations;
 mod boot;
 mod cleaner;
 mod cofre;
@@ -16,6 +17,7 @@ mod optimize;
 mod power_boost;
 mod tweaks;
 mod programs;
+mod sonar_insights;
 mod startup;
 mod suite_pro;
 mod system_info;
@@ -44,14 +46,19 @@ use gaming::{
     update_gaming_thermal_peaks, GamingStudioState,
 };
 use gaming_extras::{
-    add_pinned_snippet, clear_unpinned_clipboard, copy_clipboard_entry, delete_clipboard_entry,
+    add_pinned_snippet, clear_unpinned_clipboard, copy_clipboard_entry, copy_clipboard_image,
+    delete_clipboard_entry, export_pinned_snippets, import_pinned_snippets, paste_clipboard_entry,
+    read_clipboard_image_data_url, update_clipboard_entry_text,
     export_wr_profile, get_clipboard_history, import_wr_profile,
     list_audio_mixer_state, set_app_audio, set_default_audio_device,
     set_master_audio, start_gaming_extras_background, 
     toggle_pin_clipboard_entry, GamingExtrasState,
 };
 use hardware::get_hardware_specs;
-use hotkeys::{get_hotkeys_config, save_hotkeys_config, start_global_hotkeys_service, HotkeysState};
+use hotkeys::{
+    get_hotkeys_config, get_hotkeys_status, save_hotkeys_config, start_global_hotkeys_service,
+    HotkeysState,
+};
 use live::{
     capture_overlay_photo, capture_screen_native, close_live_overlay, commit_temp_video,
     delete_live_file, export_video_to_gif, extract_text_ocr, get_live_folder_settings,
@@ -88,7 +95,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use temperatures::{get_temperatures, TemperatureState};
 use wallpaper::{
-    apply_wallpaper_item, get_wallpaper_config, get_wallpaper_monitors,
+    apply_wallpaper_item, broadcast_wallpaper_loop_sync, get_wallpaper_config,
+    get_wallpaper_monitors,
     get_wallpaper_runtime_status, next_playlist_wallpaper, pick_wallpaper_files,
     remove_wallpaper_item, restore_active_wallpaper_on_startup, restore_default_wallpaper,
     set_wallpaper_master_enabled, toggle_wallpaper_pause, update_wallpaper_settings,
@@ -1101,7 +1109,7 @@ fn apply_native_win11_acrylic(window: &tauri::WebviewWindow, is_light: bool, ena
 }
 
 #[cfg(target_os = "windows")]
-fn apply_theme_vibrancy(window: &tauri::WebviewWindow, theme: &str, mode: &str) {
+pub(crate) fn apply_theme_vibrancy(window: &tauri::WebviewWindow, theme: &str, mode: &str) {
     let _ = window_vibrancy::clear_blur(window);
     let _ = window_vibrancy::clear_acrylic(window);
 
@@ -1164,11 +1172,14 @@ fn set_window_theme(
         let payload = serde_json::json!({ "theme": theme, "glassMode": mode });
         let _ = app.emit_to("live-overlay", "wr-theme-changed", payload.clone());
         let _ = app.emit_to("tray-notice", "wr-theme-changed", payload.clone());
-        let _ = app.emit_to("rocket-wallpaper", "wr-theme-changed", payload.clone());
         let _ = app.emit_to("wr-gaming-overlay", "wr-theme-changed", payload.clone());
         let _ = app.emit_to("wr-palette", "wr-theme-changed", payload.clone());
+        #[cfg(target_os = "windows")]
+        if let Some(pwin) = app.get_webview_window("wr-palette") {
+            apply_theme_vibrancy(&pwin, &theme, mode);
+        }
         for (label, win) in app.webview_windows() {
-            if label.starts_with("widget-") {
+            if label.starts_with("widget-") || wallpaper::is_wallpaper_window(&label) {
                 let _ = win.emit("wr-theme-changed", payload.clone());
             }
         }
@@ -1477,10 +1488,6 @@ async fn run_full_uninstall(
         boot::restore_quiet_boot_if_enabled_by_app();
         // E o que o Modo Gamer tenha deixado alterado.
         gaming::restore_on_uninstall();
-        // Devolve a tecla Print Screen para a Ferramenta de Captura do Windows.
-        hotkeys::restore_windows_snipping_on_uninstall();
-        // Devolve o Histórico da Área de Transferência (Win + V) para o Windows.
-        hotkeys::restore_windows_clipboard_on_uninstall();
 
         let script = format!(
             r#"
@@ -1639,6 +1646,7 @@ pub fn run() {
         .manage(GamingStudioState::new())
         .manage(GamingExtrasState::new())
         .manage(HotkeysState::new())
+        .manage(automations::AutomationsState::new())
         .manage(cofre::CofreState::new())
         .manage(cofre_bridge::Bridge::new(Some(cofre::data_dir().join("cofre_pairs.json"))))
         .manage(connect::ConnectState::new(cofre::data_dir().join("connect_pairs.json")))
@@ -1736,6 +1744,8 @@ pub fn run() {
                 cofre::start_cofre_background(prewarm_app.clone());
                 cofre_bridge::start_bridge(prewarm_app.clone());
                 connect::start_connect_on_startup(prewarm_app.clone());
+                automations::start_automations_watcher(prewarm_app.clone());
+                sonar_insights::start_proactive_alerts_watcher(prewarm_app.clone());
             });
 
             Ok(())
@@ -1950,9 +1960,11 @@ pub fn run() {
             apply_widget_layout_preset,
             delete_widget_layout_preset,
             get_hotkeys_config,
+            get_hotkeys_status,
             save_hotkeys_config,
             get_wallpaper_config,
             get_wallpaper_runtime_status,
+            broadcast_wallpaper_loop_sync,
             get_wallpaper_monitors,
             pick_wallpaper_files,
             remove_wallpaper_item,
@@ -1987,6 +1999,12 @@ pub fn run() {
             add_pinned_snippet,
             delete_clipboard_entry,
             clear_unpinned_clipboard,
+            copy_clipboard_image,
+            read_clipboard_image_data_url,
+            paste_clipboard_entry,
+            update_clipboard_entry_text,
+            export_pinned_snippets,
+            import_pinned_snippets,
             export_wr_profile,
             import_wr_profile,
             get_awake_status,
@@ -2008,7 +2026,19 @@ pub fn run() {
             set_quiet_windows_boot,
             reset_rocket_boot_defaults,
             preview_rocket_boot,
-            close_rocket_boot_window
+            close_rocket_boot_window,
+            cofre::cofre_health_report,
+            cofre::cofre_list_backups,
+            sonar_insights::get_windows_crash_report,
+            sonar_insights::record_health_snapshot,
+            sonar_insights::get_health_timeline,
+            sonar_insights::scan_disk_usage,
+            automations::get_automation_rules,
+            automations::save_automation_rules,
+            automations::get_connect_deck,
+            automations::save_connect_deck,
+            programs::find_uninstall_leftovers,
+            programs::remove_uninstall_leftovers
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

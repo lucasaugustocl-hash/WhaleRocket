@@ -44,6 +44,10 @@ pub struct AudioMixerSnapshot {
  * 3. WR CLIPE — Zero-CPU Clipboard History & Pinned Snippets
  * ========================================================================== */
 
+fn default_clip_kind() -> String {
+    "text".to_string()
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ClipboardEntry {
@@ -51,6 +55,12 @@ pub struct ClipboardEntry {
     pub text: String,
     pub pinned: bool,
     pub created_at_epoch_ms: u64,
+    #[serde(default = "default_clip_kind")]
+    pub kind: String, // "text" | "image"
+    #[serde(default)]
+    pub image_path: Option<String>,
+    #[serde(default)]
+    pub image_mime: Option<String>,
 }
 
 pub struct GamingExtrasState {
@@ -678,6 +688,219 @@ fn write_windows_clipboard_text(_text: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn clipboard_images_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA").map(|a| {
+        std::path::PathBuf::from(a)
+            .join("WhaleRocket")
+            .join("clipboard-images")
+    })
+}
+
+fn remove_image_file_if_any(entry: &ClipboardEntry) {
+    if let Some(ref p) = entry.image_path {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn read_windows_clipboard_image() -> Option<(Vec<u8>, &'static str, &'static str)> {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn OpenClipboard(hwnd_new_owner: isize) -> i32;
+        fn CloseClipboard() -> i32;
+        fn GetClipboardData(u_format: u32) -> isize;
+        fn RegisterClipboardFormatW(lpsz_format: *const u16) -> u32;
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GlobalLock(h_mem: isize) -> *mut u16;
+        fn GlobalUnlock(h_mem: isize) -> i32;
+        fn GlobalSize(h_mem: isize) -> usize;
+    }
+    const CF_DIB: u32 = 8;
+    const MAX_BYTES: usize = 6 * 1024 * 1024;
+
+    let png_name: Vec<u16> = "PNG\0".encode_utf16().collect();
+
+    unsafe {
+        if OpenClipboard(0) == 0 {
+            return None;
+        }
+        // 1) Tenta formato PNG nativo (mais leve e preserva transparência).
+        let fmt_png = RegisterClipboardFormatW(png_name.as_ptr());
+        if fmt_png != 0 {
+            let h = GetClipboardData(fmt_png);
+            if h != 0 {
+                let sz = GlobalSize(h);
+                if sz > 0 && sz <= MAX_BYTES {
+                    let ptr = GlobalLock(h) as *const u8;
+                    if !ptr.is_null() {
+                        let bytes = std::slice::from_raw_parts(ptr, sz).to_vec();
+                        let _ = GlobalUnlock(h);
+                        let _ = CloseClipboard();
+                        return Some((bytes, "png", "image/png"));
+                    }
+                }
+            }
+        }
+        // 2) Fallback: CF_DIB embrulhado com cabeçalho BMP de 14 bytes.
+        let h_dib = GetClipboardData(CF_DIB);
+        if h_dib != 0 {
+            let sz = GlobalSize(h_dib);
+            if sz >= 40 && sz <= MAX_BYTES {
+                let ptr = GlobalLock(h_dib) as *const u8;
+                if !ptr.is_null() {
+                    let dib = std::slice::from_raw_parts(ptr, sz);
+                    let header_size =
+                        u32::from_le_bytes([dib[0], dib[1], dib[2], dib[3]]) as usize;
+                    let bit_count = u16::from_le_bytes([dib[14], dib[15]]);
+                    let clr_used =
+                        u32::from_le_bytes([dib[32], dib[33], dib[34], dib[35]]) as usize;
+                    let palette_bytes = if clr_used > 0 {
+                        clr_used * 4
+                    } else if bit_count <= 8 {
+                        (1usize << bit_count) * 4
+                    } else {
+                        0
+                    };
+                    let off_bits = 14usize + header_size + palette_bytes;
+                    let file_size = 14u32.saturating_add(sz as u32);
+                    let mut bmp = Vec::with_capacity(14 + sz);
+                    bmp.extend_from_slice(b"BM");
+                    bmp.extend_from_slice(&file_size.to_le_bytes());
+                    bmp.extend_from_slice(&0u32.to_le_bytes());
+                    bmp.extend_from_slice(&(off_bits as u32).to_le_bytes());
+                    bmp.extend_from_slice(dib);
+                    let _ = GlobalUnlock(h_dib);
+                    let _ = CloseClipboard();
+                    return Some((bmp, "bmp", "image/bmp"));
+                }
+            }
+        }
+        let _ = CloseClipboard();
+        None
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn write_windows_clipboard_image(bytes: &[u8], mime: &str) -> Result<(), String> {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn OpenClipboard(hwnd_new_owner: isize) -> i32;
+        fn EmptyClipboard() -> i32;
+        fn SetClipboardData(u_format: u32, h_mem: isize) -> isize;
+        fn CloseClipboard() -> i32;
+        fn RegisterClipboardFormatW(lpsz_format: *const u16) -> u32;
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GlobalAlloc(u_flags: u32, dw_bytes: usize) -> isize;
+        fn GlobalLock(h_mem: isize) -> *mut u16;
+        fn GlobalUnlock(h_mem: isize) -> i32;
+    }
+    const CF_DIB: u32 = 8;
+    const GMEM_MOVEABLE: u32 = 0x0002;
+
+    let (fmt, payload): (u32, &[u8]) = if mime == "image/png" {
+        let png_name: Vec<u16> = "PNG\0".encode_utf16().collect();
+        let f = unsafe { RegisterClipboardFormatW(png_name.as_ptr()) };
+        if f == 0 {
+            return Err("Formato PNG indisponível.".to_string());
+        }
+        (f, bytes)
+    } else if bytes.len() > 14 && &bytes[0..2] == b"BM" {
+        (CF_DIB, &bytes[14..])
+    } else {
+        return Err("Imagem inválida.".to_string());
+    };
+
+    unsafe {
+        if OpenClipboard(0) == 0 {
+            return Err("Área de transferência ocupada.".to_string());
+        }
+        let _ = EmptyClipboard();
+        let h_mem = GlobalAlloc(GMEM_MOVEABLE, payload.len());
+        if h_mem != 0 {
+            let dst = GlobalLock(h_mem) as *mut u8;
+            if !dst.is_null() {
+                std::ptr::copy_nonoverlapping(payload.as_ptr(), dst, payload.len());
+                let _ = GlobalUnlock(h_mem);
+                let _ = SetClipboardData(fmt, h_mem);
+            }
+        }
+        let _ = CloseClipboard();
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn send_ctrl_v_to_hwnd(hwnd: isize) {
+    #[repr(C)]
+    #[derive(Copy, Clone)]
+    struct KeybdInput {
+        w_vk: u16,
+        w_scan: u16,
+        dw_flags: u32,
+        time: u32,
+        dw_extra_info: usize,
+    }
+    #[repr(C)]
+    union InputUnion {
+        ki: KeybdInput,
+        _pad: [u8; 32],
+    }
+    #[repr(C)]
+    struct Input {
+        r#type: u32,
+        u: InputUnion,
+    }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SetForegroundWindow(hwnd: isize) -> i32;
+        fn SendInput(c_inputs: u32, p_inputs: *const Input, cb_size: i32) -> u32;
+    }
+    const INPUT_KEYBOARD: u32 = 1;
+    const KEYEVENTF_KEYUP: u32 = 0x0002;
+    const VK_CONTROL: u16 = 0x11;
+    const VK_V: u16 = 0x56;
+
+    if hwnd != 0 {
+        unsafe {
+            let _ = SetForegroundWindow(hwnd);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(65));
+    }
+
+    let make = |vk: u16, flags: u32| Input {
+        r#type: INPUT_KEYBOARD,
+        u: InputUnion {
+            ki: KeybdInput {
+                w_vk: vk,
+                w_scan: 0,
+                dw_flags: flags,
+                time: 0,
+                dw_extra_info: 0,
+            },
+        },
+    };
+    let inputs = [
+        make(VK_CONTROL, 0),
+        make(VK_V, 0),
+        make(VK_V, KEYEVENTF_KEYUP),
+        make(VK_CONTROL, KEYEVENTF_KEYUP),
+    ];
+    unsafe {
+        let _ = SendInput(
+            inputs.len() as u32,
+            inputs.as_ptr(),
+            std::mem::size_of::<Input>() as i32,
+        );
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn send_ctrl_v_to_hwnd(_hwnd: isize) {}
+
 pub fn start_gaming_extras_background(app: tauri::AppHandle) {
     let state = app.state::<GamingExtrasState>();
     if state.bg_started.swap(true, Ordering::SeqCst) {
@@ -729,21 +952,81 @@ pub fn start_gaming_extras_background(app: tauri::AppHandle) {
                             text: trimmed,
                             pinned: was_pinned,
                             created_at_epoch_ms: now_epoch_ms(),
+                            kind: "text".to_string(),
+                            image_path: None,
+                            image_mime: None,
                         },
                     );
-                    // Keep all pinned + up to 30 unpinned items
-                    let mut unpinned_seen = 0usize;
+                    // Keep all pinned + up to 30 unpinned text items + up to 10 unpinned images
+                    let mut unpinned_text = 0usize;
+                    let mut unpinned_img = 0usize;
+                    let mut removed: Vec<ClipboardEntry> = Vec::new();
                     list.retain(|e| {
                         if e.pinned {
                             true
+                        } else if e.kind == "image" {
+                            unpinned_img += 1;
+                            if unpinned_img <= 10 {
+                                true
+                            } else {
+                                removed.push(e.clone());
+                                false
+                            }
                         } else {
-                            unpinned_seen += 1;
-                            unpinned_seen <= 30
+                            unpinned_text += 1;
+                            unpinned_text <= 30
                         }
                     });
+                    for r in &removed {
+                        remove_image_file_if_any(r);
+                    }
                     persist_clipboard_to_disk(&list);
                     if let Some(m) = clip_app.get_webview_window("main") {
                         let _ = m.emit("wr-clipboard-updated", &*list);
+                    }
+                }
+            } else if let Some((bytes, ext, mime)) = read_windows_clipboard_image() {
+                if let Some(dir) = clipboard_images_dir() {
+                    let _ = std::fs::create_dir_all(&dir);
+                    let id = format!("img-{}", now_epoch_ms());
+                    let file_path = dir.join(format!("{}.{}", id, ext));
+                    if std::fs::write(&file_path, &bytes).is_ok() {
+                        if let Ok(mut list) = clip_arc.lock() {
+                            list.insert(
+                                0,
+                                ClipboardEntry {
+                                    id,
+                                    text: format!("Imagem ({} KB)", (bytes.len() / 1024).max(1)),
+                                    pinned: false,
+                                    created_at_epoch_ms: now_epoch_ms(),
+                                    kind: "image".to_string(),
+                                    image_path: Some(file_path.to_string_lossy().to_string()),
+                                    image_mime: Some(mime.to_string()),
+                                },
+                            );
+                            let mut unpinned_img = 0usize;
+                            let mut removed: Vec<ClipboardEntry> = Vec::new();
+                            list.retain(|e| {
+                                if e.pinned || e.kind != "image" {
+                                    true
+                                } else {
+                                    unpinned_img += 1;
+                                    if unpinned_img <= 10 {
+                                        true
+                                    } else {
+                                        removed.push(e.clone());
+                                        false
+                                    }
+                                }
+                            });
+                            for r in &removed {
+                                remove_image_file_if_any(r);
+                            }
+                            persist_clipboard_to_disk(&list);
+                            if let Some(m) = clip_app.get_webview_window("main") {
+                                let _ = m.emit("wr-clipboard-updated", &*list);
+                            }
+                        }
                     }
                 }
             }
@@ -772,6 +1055,168 @@ pub fn get_clipboard_history(
 #[tauri::command]
 pub fn copy_clipboard_entry(text: String) -> Result<(), String> {
     write_windows_clipboard_text(&text)
+}
+
+#[tauri::command]
+pub fn copy_clipboard_image(
+    state: tauri::State<'_, GamingExtrasState>,
+    id: String,
+) -> Result<(), String> {
+    let (path, mime) = {
+        let list = state
+            .clipboard_items
+            .lock()
+            .map_err(|_| "Falha ao acessar histórico.".to_string())?;
+        let entry = list
+            .iter()
+            .find(|e| e.id == id && e.kind == "image")
+            .ok_or_else(|| "Imagem não encontrada.".to_string())?;
+        (
+            entry
+                .image_path
+                .clone()
+                .ok_or_else(|| "Arquivo de imagem ausente.".to_string())?,
+            entry
+                .image_mime
+                .clone()
+                .unwrap_or_else(|| "image/png".to_string()),
+        )
+    };
+    let bytes = std::fs::read(&path).map_err(|e| format!("Falha ao ler imagem: {}", e))?;
+    #[cfg(target_os = "windows")]
+    write_windows_clipboard_image(&bytes, &mime)?;
+    #[cfg(not(target_os = "windows"))]
+    let _ = (bytes, mime);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn read_clipboard_image_data_url(
+    state: tauri::State<'_, GamingExtrasState>,
+    id: String,
+) -> Result<String, String> {
+    use base64::Engine;
+    let (path, mime) = {
+        let list = state
+            .clipboard_items
+            .lock()
+            .map_err(|_| "Falha ao acessar histórico.".to_string())?;
+        let entry = list
+            .iter()
+            .find(|e| e.id == id && e.kind == "image")
+            .ok_or_else(|| "Imagem não encontrada.".to_string())?;
+        (
+            entry
+                .image_path
+                .clone()
+                .ok_or_else(|| "Arquivo de imagem ausente.".to_string())?,
+            entry
+                .image_mime
+                .clone()
+                .unwrap_or_else(|| "image/png".to_string()),
+        )
+    };
+    let bytes = std::fs::read(&path).map_err(|e| format!("Falha ao ler imagem: {}", e))?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(format!("data:{};base64,{}", mime, b64))
+}
+
+#[tauri::command]
+pub fn paste_clipboard_entry(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, GamingExtrasState>,
+    text: Option<String>,
+    image_id: Option<String>,
+) -> Result<(), String> {
+    if let Some(id) = image_id {
+        copy_clipboard_image(state, id)?;
+    } else if let Some(t) = text {
+        write_windows_clipboard_text(&t)?;
+    } else {
+        return Err("Nada para colar.".to_string());
+    }
+
+    if let Some(win) = app.get_webview_window("wr-palette") {
+        let _ = win.hide();
+    }
+    let prev_hwnd = crate::suite_pro::get_prev_fg_hwnd();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(45));
+        send_ctrl_v_to_hwnd(prev_hwnd);
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn update_clipboard_entry_text(
+    state: tauri::State<'_, GamingExtrasState>,
+    id: String,
+    text: String,
+) -> Vec<ClipboardEntry> {
+    let clean = text.trim().to_string();
+    if let Ok(mut list) = state.clipboard_items.lock() {
+        if !clean.is_empty() {
+            if let Some(it) = list.iter_mut().find(|e| e.id == id && e.kind != "image") {
+                it.text = clean;
+            }
+            persist_clipboard_to_disk(&list);
+        }
+        return list.clone();
+    }
+    Vec::new()
+}
+
+#[tauri::command]
+pub fn export_pinned_snippets(state: tauri::State<'_, GamingExtrasState>) -> Result<String, String> {
+    let list = state
+        .clipboard_items
+        .lock()
+        .map_err(|_| "Falha ao acessar histórico.".to_string())?;
+    let pinned: Vec<String> = list
+        .iter()
+        .filter(|e| e.pinned && e.kind != "image")
+        .map(|e| e.text.clone())
+        .collect();
+    serde_json::to_string_pretty(&pinned).map_err(|e| format!("Falha ao exportar: {}", e))
+}
+
+#[tauri::command]
+pub fn import_pinned_snippets(
+    state: tauri::State<'_, GamingExtrasState>,
+    json: String,
+) -> Result<Vec<ClipboardEntry>, String> {
+    let items: Vec<String> = serde_json::from_str(&json)
+        .map_err(|_| "Arquivo JSON inválido. Esperada uma lista de textos.".to_string())?;
+    let mut list = state
+        .clipboard_items
+        .lock()
+        .map_err(|_| "Falha ao acessar histórico.".to_string())?;
+    for (idx, raw) in items.into_iter().enumerate() {
+        let clean = raw.trim().to_string();
+        if clean.is_empty() || clean.len() > 3500 {
+            continue;
+        }
+        if list.iter().any(|e| e.kind != "image" && e.text == clean) {
+            if let Some(existing) = list.iter_mut().find(|e| e.kind != "image" && e.text == clean) {
+                existing.pinned = true;
+            }
+            continue;
+        }
+        list.insert(
+            0,
+            ClipboardEntry {
+                id: format!("imp-{}-{}", now_epoch_ms(), idx),
+                text: clean,
+                pinned: true,
+                created_at_epoch_ms: now_epoch_ms(),
+                kind: "text".to_string(),
+                image_path: None,
+                image_mime: None,
+            },
+        );
+    }
+    persist_clipboard_to_disk(&list);
+    Ok(list.clone())
 }
 
 #[tauri::command]
@@ -807,6 +1252,9 @@ pub fn add_pinned_snippet(
                 text: clean,
                 pinned: true,
                 created_at_epoch_ms: now_epoch_ms(),
+                kind: "text".to_string(),
+                image_path: None,
+                image_mime: None,
             },
         );
         persist_clipboard_to_disk(&list);
@@ -821,7 +1269,10 @@ pub fn delete_clipboard_entry(
     id: String,
 ) -> Vec<ClipboardEntry> {
     if let Ok(mut list) = state.clipboard_items.lock() {
-        list.retain(|e| e.id != id);
+        if let Some(pos) = list.iter().position(|e| e.id == id) {
+            let removed = list.remove(pos);
+            remove_image_file_if_any(&removed);
+        }
         persist_clipboard_to_disk(&list);
         return list.clone();
     }
@@ -833,7 +1284,18 @@ pub fn clear_unpinned_clipboard(
     state: tauri::State<'_, GamingExtrasState>,
 ) -> Vec<ClipboardEntry> {
     if let Ok(mut list) = state.clipboard_items.lock() {
-        list.retain(|e| e.pinned);
+        let mut removed: Vec<ClipboardEntry> = Vec::new();
+        list.retain(|e| {
+            if e.pinned {
+                true
+            } else {
+                removed.push(e.clone());
+                false
+            }
+        });
+        for r in &removed {
+            remove_image_file_if_any(r);
+        }
         persist_clipboard_to_disk(&list);
         return list.clone();
     }

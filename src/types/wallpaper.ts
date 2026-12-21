@@ -47,6 +47,7 @@ export interface WallpaperStoreConfig {
   activeItemId: string | null;
   pausedManually: boolean;
   monitorTarget: string;
+  perMonitorItems?: Record<string, string>;
   items: WallpaperItem[];
   playlist: WallpaperPlaylistConfig;
   dayNight: DayNightSchedule;
@@ -59,6 +60,7 @@ export interface WallpaperRuntimeStatus {
   autoPaused: boolean;
   pauseReason: string | null;
   mediaServerPort: number;
+  pausedMonitors?: string[];
 }
 
 export interface WallpaperMonitorInfo {

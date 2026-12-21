@@ -994,7 +994,7 @@ pub fn broadcast_widget_telemetry(
     // Push-only: only emit to currently open desktop widget windows, reactive wallpaper & gaming overlay
     for (label, win) in app.webview_windows() {
         if label.starts_with("widget-")
-            || label == "rocket-wallpaper"
+            || crate::wallpaper::is_wallpaper_window(&label)
             || (label == "wr-gaming-overlay" && win.is_visible().unwrap_or(false))
         {
             let _ = win.emit("wr-widget-telemetry", &payload);

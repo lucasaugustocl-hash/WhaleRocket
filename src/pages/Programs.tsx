@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { UninstallLeftoversModal } from "../components/programs/UninstallLeftoversModal";
 import { ModuleWhaleEmblem } from "../components/ModuleWhaleEmblem";
 import type { AppTheme } from "../components/Sidebar";
 import { WhaleLoader } from "../components/WhaleLoader";
@@ -70,7 +71,9 @@ export async function prefetchInstalledPrograms(): Promise<void> {
 }
 
 export function Programs({ theme }: ProgramsProps) {
-  const [activeTab, setActiveTab] = useState<"programs" | "drivers">("programs");
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "updates" | "installed" | "drivers"
+  >("overview");
   const [programs, setPrograms] = useState<InstalledProgram[]>(
     () => installedProgramsCache ?? []
   );
@@ -247,11 +250,20 @@ export function Programs({ theme }: ProgramsProps) {
     });
   }, [programs, query, scopeFilter, recentOnly, sortBy]);
 
+  const [leftoversTarget, setLeftoversTarget] = useState<{
+    name: string;
+    publisher?: string;
+  } | null>(null);
+
   const handleUninstall = async (program: InstalledProgram) => {
     setError(null);
     try {
       await invoke("uninstall_program", {
         uninstallString: program.uninstallString,
+      });
+      setLeftoversTarget({
+        name: program.name,
+        publisher: program.publisher,
       });
     } catch (err) {
       setError(
@@ -393,64 +405,280 @@ export function Programs({ theme }: ProgramsProps) {
 
   return (
     <div className="space-y-5 pb-6">
-      {/* Header — WR Update com seletor de abas ao lado do título e descrição para o usuário final */}
+      {/* Header — WR UpApps com seletor de abas ao lado do título e descrição para o usuário final */}
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-3.5">
           <ModuleWhaleEmblem module="programs" theme={theme} />
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-              WR Update
-            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+                WR UpApps
+              </h2>
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
+                {(
+                  [
+                    { id: "overview", label: "Visão Geral" },
+                    { id: "updates", label: "Atualizações" },
+                    { id: "installed", label: "Instalados" },
+                    { id: "drivers", label: "Drivers" },
+                  ] as const
+                ).map((t) => {
+                  const active = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab(t.id)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                        active
+                          ? "bg-[#22c55e] text-slate-950 shadow-sm"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {t.label}
+                      {t.id === "updates" && updates.length > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                            active
+                              ? "bg-slate-950/20 text-slate-950"
+                              : "bg-amber-400/20 text-amber-300"
+                          }`}
+                        >
+                          {updates.length}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {activeTab === "programs"
-                ? "Atualize seus programas com versões estáveis oficiais, gerencie aplicativos instalados ou desinstale o que não usa."
-                : "Monitore drivers críticos assinados (WHQL) de vídeo, rede, áudio e chipset usando apenas fontes oficiais e seguras."}
+              Atualizações estáveis oficiais, gerenciador de aplicativos com limpeza de sobras e drivers críticos assinados (WHQL).
             </p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-1 rounded-2xl bg-[var(--bg-subtle)] p-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab("programs")}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-              activeTab === "programs"
-                ? "bg-[#22c55e] text-slate-950 shadow-sm"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            <Package className="h-3.5 w-3.5" />
-            Programas
-            {updates.length > 0 && (
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  activeTab === "programs"
-                    ? "bg-slate-950/20 text-slate-950"
-                    : "bg-amber-400/20 text-amber-300"
-                }`}
-              >
-                {updates.length}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("drivers")}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-              activeTab === "drivers"
-                ? "bg-purple-600 text-white shadow-sm"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            <Cpu className="h-3.5 w-3.5" />
-            Drivers
-          </button>
         </div>
       </header>
 
       {activeTab === "drivers" ? (
         <WrDriversPanel />
       ) : (
+        <>
+      {activeTab === "overview" && (
+        <>
+          {/* 4 Hero Summary Cards */}
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="wr-glass-card rounded-2xl p-4">
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+                Programas Instalados
+              </p>
+              <p className="mt-1 text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+                {stats.total}
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+                {stats.systemCount} sistema • {stats.userCount} usuário
+              </p>
+            </div>
+
+            <div className="wr-glass-card rounded-2xl p-4">
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+                Atualizações Pendentes
+              </p>
+              <p
+                className={`mt-1 text-2xl font-bold tabular-nums ${
+                  hasCheckedUpdates && updates.length > 0
+                    ? "text-[var(--status-warning)]"
+                    : "text-[var(--accent-green-text)]"
+                }`}
+              >
+                {hasCheckedUpdates ? updates.length : "—"}
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+                {checkingUpdates
+                  ? "Verificando pacotes..."
+                  : hasCheckedUpdates
+                    ? updates.length === 0
+                      ? "Tudo atualizado"
+                      : "Versões estáveis oficiais"
+                    : "Aguardando verificação"}
+              </p>
+            </div>
+
+            <div className="wr-glass-card rounded-2xl p-4">
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+                Drivers Críticos (WHQL)
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab("drivers")}
+                className="mt-1 cursor-pointer text-left text-base font-bold text-[var(--accent-green-text)] hover:underline"
+              >
+                Verificar drivers →
+              </button>
+              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+                Vídeo, rede, áudio e chipset
+              </p>
+            </div>
+
+            <div className="wr-glass-card rounded-2xl p-4">
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+                Desinstalação Limpa
+              </p>
+              <p className="mt-1 text-base font-bold text-[var(--text-primary)]">
+                Sobras ativas
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+                AppData e ProgramData
+              </p>
+            </div>
+          </section>
+
+          {/* Quick Action Banner */}
+          <section className="wr-glass-card flex flex-col justify-between gap-4 rounded-2xl border border-[#22c55e]/25 p-5 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Ação Rápida WR UpApps
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                Busque novas versões estáveis oficiais via Winget ou revise drivers críticos com assinatura WHQL.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("updates");
+                  handleOpenUpdatesModal();
+                }}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#22c55e] px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-[#4ade80] sm:w-auto"
+              >
+                <ArrowUpCircle className="h-3.5 w-3.5" />
+                Verificar Atualizações
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("drivers")}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] sm:w-auto"
+              >
+                <Cpu className="h-3.5 w-3.5" />
+                Ver Drivers
+              </button>
+            </div>
+          </section>
+
+          {/* Module Guide */}
+          <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab("updates")}
+              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                <ArrowUpCircle className="h-4 w-4 text-[var(--accent-green-text)]" />
+                Atualizações ({hasCheckedUpdates ? updates.length : "—"})
+              </div>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Veja apenas programas com nova versão estável e atualize com um clique.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("installed")}
+              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                <Package className="h-4 w-4 text-sky-400" />
+                Instalados ({stats.total})
+              </div>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Pesquise, filtre, abra a pasta ou desinstale com detecção de sobras.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("drivers")}
+              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                <Cpu className="h-4 w-4 text-amber-400" />
+                Drivers Oficiais
+              </div>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Acompanhe drivers críticos assinados de vídeo, rede, áudio e chipset.
+              </p>
+            </button>
+          </section>
+        </>
+      )}
+
+      {activeTab === "updates" && (
+        <section className="wr-glass-card space-y-3 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Atualizações Disponíveis (Winget)
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Apenas pacotes oficiais e versões estáveis. Clique em atualizar para abrir o instalador seguro.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleOpenUpdatesModal}
+              disabled={checkingUpdates}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#22c55e] px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-[#4ade80] disabled:opacity-50"
+            >
+              {checkingUpdates ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              {hasCheckedUpdates ? "Verificar novamente" : "Verificar agora"}
+            </button>
+          </div>
+
+          {!hasCheckedUpdates ? (
+            <p className="rounded-xl bg-[var(--bg-subtle)] px-4 py-4 text-center text-xs text-[var(--text-muted)]">
+              Clique em <strong>Verificar agora</strong> para buscar atualizações disponíveis neste PC.
+            </p>
+          ) : updates.length === 0 ? (
+            <p className="rounded-xl bg-[#22c55e]/12 px-4 py-4 text-center text-xs font-semibold text-[var(--accent-green-text)]">
+              Todos os seus programas verificados estão atualizados!
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {updates.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-[var(--text-primary)]">
+                      {u.name}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {u.currentVersion} →{" "}
+                      <span className="font-semibold text-[var(--accent-green-text)]">
+                        {u.availableVersion}
+                      </span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleOpenUpdatesModal}
+                    className="cursor-pointer rounded-xl bg-[#22c55e] px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-[#4ade80]"
+                  >
+                    Atualizar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "installed" && (
         <>
       {/* Overview Strip */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -824,6 +1052,8 @@ export function Programs({ theme }: ProgramsProps) {
             )}
           </div>
         </div>
+        </>
+      )}
 
       {/* Updates Transparent Glass Pop-up Modal */}
       {updatesOpen && (
@@ -1252,6 +1482,13 @@ export function Programs({ theme }: ProgramsProps) {
         </div>
       )}
         </>
+      )}
+      {leftoversTarget && (
+        <UninstallLeftoversModal
+          programName={leftoversTarget.name}
+          publisher={leftoversTarget.publisher}
+          onClose={() => setLeftoversTarget(null)}
+        />
       )}
     </div>
   );

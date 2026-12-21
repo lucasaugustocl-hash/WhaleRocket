@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
 import whaleRocketLogo from "../assets/whale-rocket-logo.png";
 import {
@@ -84,8 +85,29 @@ export function RocketWallpaperWindow() {
     };
   }, []);
 
-  const isPaused = Boolean(config?.pausedManually || runtime.autoPaused);
-  const activeId = config?.activeItemId ?? null;
+  const currentLabel = (() => {
+    try {
+      return getCurrentWindow().label;
+    } catch {
+      return "rocket-wallpaper";
+    }
+  })();
+  const isSecondaryMonitor = currentLabel.startsWith("rocket-wallpaper-");
+  const monitorIndex = isSecondaryMonitor
+    ? Number(currentLabel.slice("rocket-wallpaper-".length)) || 1
+    : 0;
+  const pausedThisMonitor = Boolean(
+    runtime.pausedMonitors?.includes(currentLabel)
+  );
+
+  const isPaused = Boolean(
+    config?.pausedManually || runtime.autoPaused || pausedThisMonitor
+  );
+  const perMonitorPick =
+    config?.monitorTarget === "per-monitor"
+      ? config.perMonitorItems?.[`monitor-${monitorIndex}`]
+      : undefined;
+  const activeId = perMonitorPick || config?.activeItemId || null;
   const activeSceneKey = activeId?.startsWith("scene:")
     ? activeId.slice("scene:".length)
     : null;
@@ -94,11 +116,29 @@ export function RocketWallpaperWindow() {
       ? config?.items.find((it) => it.id === activeId) ?? null
       : null;
 
+  // Listen to loop sync broadcast from primary monitor when duplicating videos
+  useEffect(() => {
+    if (!isSecondaryMonitor) return;
+    const uSync = listen("wr-wallpaper-sync-loop", () => {
+      const v = videoRef.current;
+      if (v && config?.monitorTarget === "all") {
+        try {
+          v.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
+    });
+    return () => {
+      uSync.then((f) => f()).catch(() => {});
+    };
+  }, [isSecondaryMonitor, config?.monitorTarget]);
+
   // Sync HTML5 Video playback, speed, mute/volume & zero-CPU pause
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !config || activeFileItem?.kind !== "video") return;
-    v.muted = config.visual.muted;
+    v.muted = config.visual.muted || isSecondaryMonitor;
     v.volume = Math.max(0, Math.min(1, config.visual.volume));
     v.playbackRate = Math.max(0.25, Math.min(2, config.visual.speed || 1));
 
@@ -694,8 +734,18 @@ export function RocketWallpaperWindow() {
           ref={videoRef}
           src={mediaUrl}
           autoPlay={!isPaused}
-          loop
-          muted={config.visual.muted}
+          loop={config.monitorTarget !== "all"}
+          onEnded={() => {
+            if (!isSecondaryMonitor && config.monitorTarget === "all") {
+              invoke("broadcast_wallpaper_loop_sync").catch(() => {});
+            }
+            const v = videoRef.current;
+            if (v) {
+              v.currentTime = 0;
+              v.play().catch(() => {});
+            }
+          }}
+          muted={config.visual.muted || isSecondaryMonitor}
           playsInline
           style={{ filter: filterCss }}
           className={`h-full w-full ${fitClass}`}

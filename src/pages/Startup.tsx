@@ -292,17 +292,53 @@ export function Startup({ theme }: StartupProps) {
 
   return (
     <div className="space-y-5 pb-6">
-      {/* Header */}
+      {/* Header com abas ao lado do título */}
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-3.5">
           <ModuleWhaleEmblem module="startup" theme={theme} />
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-              Gerenciador de Inicialização
-            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+                Inicialização
+              </h2>
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
+                {(
+                  [
+                    { id: "startup", label: `Programas (${items.length})` },
+                    {
+                      id: "tasks",
+                      label: `Tarefas${audit ? ` (${audit.tasks.length})` : ""}`,
+                    },
+                    {
+                      id: "services",
+                      label: `Serviços${audit ? ` (${audit.services.length})` : ""}`,
+                    },
+                  ] as { id: StartupTab; label: string }[]
+                ).map((tab) => {
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                        active
+                          ? "bg-[#22c55e] text-slate-950 shadow-sm"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Escolha quais programas abrem junto com o Windows para deixar a
-              inicialização mais rápida.
+              {activeTab === "startup"
+                ? "Escolha quais programas abrem junto com o Windows para deixar o boot mais rápido."
+                : activeTab === "tasks"
+                  ? "Gerencie rotinas agendadas de terceiros que iniciam em segundo plano fora da lista comum."
+                  : "Audite serviços em segundo plano instalados por outros programas no sistema."}
             </p>
           </div>
         </div>
@@ -325,36 +361,6 @@ export function Startup({ theme }: StartupProps) {
           Atualizar
         </button>
       </header>
-
-      {/* Module Sub-tabs: Startup | Scheduled Tasks | Background Services */}
-      <div className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            { id: "startup", label: `Inicialização (${items.length})` },
-            {
-              id: "tasks",
-              label: `Tarefas Agendadas${audit ? ` (${audit.tasks.length})` : ""}`,
-            },
-            {
-              id: "services",
-              label: `Serviços em 2º Plano${audit ? ` (${audit.services.length})` : ""}`,
-            },
-          ] as { id: StartupTab; label: string }[]
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
-              activeTab === tab.id
-                ? "border-purple-500/45 bg-purple-500/18 text-[var(--text-primary)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
 
       {activeTab === "tasks" && (
         <section className="wr-glass-card rounded-2xl p-5">
