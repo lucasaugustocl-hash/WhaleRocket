@@ -9,6 +9,7 @@ import {
   Cpu,
   FolderOpen,
   Info,
+  LayoutGrid,
   Loader2,
   Package,
   RefreshCw,
@@ -422,12 +423,13 @@ export function Programs({ theme }: ProgramsProps) {
         <nav className="flex flex-wrap items-center gap-4">
           {(
             [
-              { id: "overview", label: "Visão Geral" },
-              { id: "updates", label: "Atualizações" },
-              { id: "installed", label: "Instalados" },
-              { id: "drivers", label: "Drivers" },
+              { id: "overview", label: "Visão Geral", icon: LayoutGrid },
+              { id: "updates", label: "Atualizações", icon: ArrowUpCircle },
+              { id: "installed", label: "Instalados", icon: Package },
+              { id: "drivers", label: "Drivers", icon: Cpu },
             ] as const
           ).map((t) => {
+            const Icon = t.icon;
             const active = activeTab === t.id;
             return (
               <button
@@ -440,6 +442,7 @@ export function Programs({ theme }: ProgramsProps) {
                     : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
                 {t.label}
                 {t.id === "updates" && updates.length > 0 && (
                   <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
@@ -458,149 +461,195 @@ export function Programs({ theme }: ProgramsProps) {
         <>
       {activeTab === "overview" && (
         <>
-          {/* 4 Compact Summary Cards */}
-          <section className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Programas Instalados
-              </p>
-              <p className="mt-0.5 text-lg font-bold text-[var(--text-primary)] tabular-nums">
-                {stats.total}
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                {stats.systemCount} sistema • {stats.userCount} usuário
-              </p>
+          {/* Faixa única de resumo V3 com ícones */}
+          <section className="wr-glass-card grid grid-cols-1 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#22c55e]/15 text-[var(--accent-green-text)]">
+                <ArrowUpCircle className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Atualizações
+                </p>
+                <p
+                  className={`text-sm font-bold tabular-nums ${
+                    hasCheckedUpdates && updates.length > 0
+                      ? "text-[var(--status-warning)]"
+                      : "text-[var(--text-primary)]"
+                  }`}
+                >
+                  {checkingUpdates
+                    ? "Verificando..."
+                    : hasCheckedUpdates
+                      ? updates.length === 0
+                        ? "Tudo em dia"
+                        : `${updates.length} pendente(s)`
+                      : "Não verificado"}
+                </p>
+              </div>
             </div>
 
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Atualizações Pendentes
-              </p>
-              <p
-                className={`mt-0.5 text-lg font-bold tabular-nums ${
-                  hasCheckedUpdates && updates.length > 0
-                    ? "text-[var(--status-warning)]"
-                    : "text-[var(--accent-green-text)]"
-                }`}
-              >
-                {hasCheckedUpdates ? updates.length : "—"}
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                {checkingUpdates
-                  ? "Verificando pacotes..."
-                  : hasCheckedUpdates
-                    ? updates.length === 0
-                      ? "Tudo atualizado"
-                      : "Versões estáveis oficiais"
-                    : "Aguardando verificação"}
-              </p>
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-[var(--accent-purple-text)]">
+                <Package className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Instalados
+                </p>
+                <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                  {stats.total} programas
+                </p>
+              </div>
             </div>
 
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Drivers Críticos (WHQL)
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab("drivers")}
-                className="mt-0.5 cursor-pointer text-left text-sm font-bold text-[var(--accent-green-text)] hover:underline"
-              >
-                Verificar drivers →
-              </button>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                Vídeo, rede, áudio e chipset
-              </p>
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+                <Cpu className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Drivers (WHQL)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("drivers")}
+                  className="cursor-pointer text-left text-sm font-bold text-[var(--accent-green-text)] hover:underline"
+                >
+                  Verificar →
+                </button>
+              </div>
             </div>
 
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Desinstalação Limpa
-              </p>
-              <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
-                Sobras ativas
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                AppData e ProgramData
-              </p>
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+                <Trash2 className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Desinstalação
+                </p>
+                <p className="text-sm font-bold text-[var(--text-primary)]">
+                  Sobras ativas
+                </p>
+              </div>
             </div>
           </section>
 
-          {/* Compact Quick Action Strip */}
-          <section className="wr-glass-card flex flex-col justify-between gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center">
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                Ação Rápida WR UpApps
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                Busque novas versões estáveis oficiais via Winget ou revise drivers críticos com assinatura WHQL.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("updates");
-                  handleOpenUpdatesModal();
-                }}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#22c55e] px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-[#4ade80] sm:w-auto"
-              >
-                <ArrowUpCircle className="h-3.5 w-3.5" />
-                Verificar Atualizações
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("drivers")}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] sm:w-auto"
-              >
-                <Cpu className="h-3.5 w-3.5" />
-                Ver Drivers
-              </button>
-            </div>
-          </section>
-
-          {/* Module Guide */}
-          <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab("updates")}
-              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+          {/* Painel único completo com ações rápidas e prévias */}
+          <section className="wr-glass-card rounded-2xl p-4">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+              <div className="flex items-center gap-2">
                 <ArrowUpCircle className="h-4 w-4 text-[var(--accent-green-text)]" />
-                Atualizações ({hasCheckedUpdates ? updates.length : "—"})
+                <h3 className="text-xs font-bold text-[var(--text-primary)]">
+                  Central WR UpApps
+                </h3>
               </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Veja apenas programas com nova versão estável e atualize com um clique.
-              </p>
-            </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("updates");
+                    handleOpenUpdatesModal();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#22c55e] px-3 py-1.5 text-[11.5px] font-semibold text-slate-950 hover:bg-[#4ade80]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Verificar Atualizações
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("drivers")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]"
+                >
+                  <Cpu className="h-3.5 w-3.5 text-sky-400" />
+                  Drivers
+                </button>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("installed")}
-              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Package className="h-4 w-4 text-sky-400" />
-                Instalados ({stats.total})
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Pesquise, filtre, abra a pasta ou desinstale com detecção de sobras.
-              </p>
-            </button>
+            <div className="divide-y divide-[var(--border-subtle)]/60">
+              {hasCheckedUpdates && updates.length > 0 ? (
+                updates.slice(0, 5).map((u) => (
+                  <div
+                    key={u.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#22c55e]/15 text-[var(--accent-green-text)]">
+                        <ArrowUpCircle className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="break-words text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
+                          {u.name}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {u.currentVersion} →{" "}
+                          <span className="font-semibold text-[var(--accent-green-text)]">
+                            {u.availableVersion}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("updates")}
+                      className="shrink-0 cursor-pointer rounded-lg border border-[#22c55e]/30 bg-[#22c55e]/12 px-3 py-1.5 text-[11.5px] font-semibold text-[var(--accent-green-text)] hover:bg-[#22c55e]/20"
+                    >
+                      Atualizar
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#22c55e]/15 text-[var(--accent-green-text)]">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-semibold text-[var(--text-primary)]">
+                        {hasCheckedUpdates
+                          ? "Todos os programas verificados estão atualizados"
+                          : "Pronto para verificar atualizações via Winget"}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {stats.systemCount} de sistema • {stats.userCount} de usuário
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("installed")}
+                    className="shrink-0 cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]"
+                  >
+                    Ver Instalados ({stats.total})
+                  </button>
+                </div>
+              )}
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("drivers")}
-              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Cpu className="h-4 w-4 text-amber-400" />
-                Drivers Oficiais
+              <div className="flex items-center justify-between gap-3 pt-2.5 pb-1">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                    <Cpu className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-[var(--text-primary)]">
+                      Drivers Oficiais (Vídeo, Rede, Áudio e Chipset)
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Acompanhe versões críticas com assinatura WHQL
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("drivers")}
+                  className="shrink-0 cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]"
+                >
+                  Abrir
+                </button>
               </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Acompanhe drivers críticos assinados de vídeo, rede, áudio e chipset.
-              </p>
-            </button>
+            </div>
           </section>
         </>
       )}

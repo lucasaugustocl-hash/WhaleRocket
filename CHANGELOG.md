@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+## 0.11.20 — 2026-12-23
+
+### Alterado
+- **Layout V3 — Menos elementos, tela mais completa e com ícones:**
+  - **WR Health:** faixa única de 4 indicadores com ícones + tela principal em 2 colunas reunindo ações rápidas de limpeza/otimização (*Modo Rocket* incluso) e saúde SMART dos discos ao vivo com atalhos para estabilidade e benchmark.
+  - **WR UpApps:** faixa única de 4 indicadores com ícones + painel central reunindo verificação de atualizações, prévia dos apps pendentes e acesso direto a *Instalados* e *Drivers*.
+  - **Hardware & Componentes:** 4 cards principais com caixas de ícone em destaque e faixa do sistema (SO, Placa-Mãe, Rede e Monitores) com ícones em cada item, mantendo nomes completos sem corte.
+  - **Abas com ícones unificadas** em *WR Health*, *WR UpApps* e *Inicialização* (seguindo o padrão de *WR Gaming* e *WR Skin*).
+
 ## 0.11.19 — 2026-12-22
 
 ### Alterado

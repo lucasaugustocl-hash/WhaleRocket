@@ -12,6 +12,7 @@ import {
   Globe,
   HardDrive,
   HeartPulse,
+  LayoutGrid,
   Loader2,
   MemoryStick,
   Rocket,
@@ -390,24 +391,26 @@ export function Cleanup({ theme }: CleanupProps) {
           <nav className="flex flex-wrap items-center gap-4">
             {(
               [
-                { id: "overview", label: "Visão Geral" },
-                { id: "cleanup", label: "Limpeza" },
-                { id: "disks", label: "Discos & Bateria" },
-                { id: "stability", label: "Estabilidade" },
+                { id: "overview", label: "Visão Geral", icon: LayoutGrid },
+                { id: "cleanup", label: "Limpeza", icon: Sparkles },
+                { id: "disks", label: "Discos & Bateria", icon: HardDrive },
+                { id: "stability", label: "Estabilidade", icon: Activity },
               ] as const
             ).map((t) => {
+              const Icon = t.icon;
               const active = activeTab === t.id;
               return (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setActiveTab(t.id)}
-                  className={`cursor-pointer border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
                     active
                       ? "border-[#22c55e] text-[var(--text-primary)]"
                       : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   {t.label}
                 </button>
               );
@@ -425,7 +428,7 @@ export function Cleanup({ theme }: CleanupProps) {
             ) : (
               <FileDown className="h-3.5 w-3.5 text-[var(--accent-green-text)]" />
             )}
-            Laudo Rocket
+            Laudo PDF
           </button>
         </div>
       </header>
@@ -439,151 +442,277 @@ export function Cleanup({ theme }: CleanupProps) {
 
       {activeTab === "overview" && (
         <>
-          {/* 4 Compact Summary Cards */}
-          <section className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Discos (SMART)
-              </p>
-              <p className="mt-0.5 text-sm font-bold text-[var(--accent-green-text)]">
-                {diskHealth && diskHealth.disks.length > 0
-                  ? diskHealth.disks.every((d) => d.healthStatus === "Saudável")
-                    ? "Saudável"
-                    : "Atenção"
-                  : "Verificando..."}
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                {diskHealth?.disks.length ?? 0} unidade(s) monitorada(s)
-              </p>
+          {/* Faixa única de resumo V3 com ícones */}
+          <section className="wr-glass-card grid grid-cols-1 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#22c55e]/15 text-[var(--accent-green-text)]">
+                <HeartPulse className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Discos (SMART)
+                </p>
+                <p className="text-sm font-bold text-[var(--text-primary)]">
+                  {diskHealth && diskHealth.disks.length > 0
+                    ? diskHealth.disks.every((d) => d.healthStatus === "Saudável")
+                      ? "Saudável"
+                      : "Atenção"
+                    : "Verificando..."}
+                </p>
+              </div>
             </div>
 
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Bateria / Energia
-              </p>
-              <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
-                {diskHealth?.battery
-                  ? `${diskHealth.battery.healthPercent ?? diskHealth.battery.chargePercent}%`
-                  : "Desktop (Tomada)"}
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                {diskHealth?.battery
-                  ? "Saúde estimada da bateria"
-                  : "Sem bateria interna"}
-              </p>
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+                <BatteryCharging className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Energia / Bateria
+                </p>
+                <p className="text-sm font-bold text-[var(--text-primary)]">
+                  {diskHealth?.battery
+                    ? `${diskHealth.battery.healthPercent ?? diskHealth.battery.chargePercent}%`
+                    : "Tomada (Desktop)"}
+                </p>
+              </div>
             </div>
 
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Limpeza Segura
-              </p>
-              <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
-                {CLEANUP_MODES.length} modos
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                Arquivos pessoais protegidos
-              </p>
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-[var(--accent-purple-text)]">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Limpeza Segura
+                </p>
+                <p className="text-sm font-bold text-[var(--text-primary)]">
+                  {CLEANUP_MODES.length} modos prontos
+                </p>
+              </div>
             </div>
 
-            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Estabilidade & Erros
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab("stability")}
-                className="mt-0.5 cursor-pointer text-left text-sm font-bold text-[var(--accent-green-text)] hover:underline"
-              >
-                Analisar agora →
-              </button>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
-                Quedas, telas azuis e apps
-              </p>
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+                <Activity className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Estabilidade
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("stability")}
+                  className="cursor-pointer text-left text-sm font-bold text-[var(--accent-green-text)] hover:underline"
+                >
+                  Ver histórico →
+                </button>
+              </div>
             </div>
           </section>
 
-          {/* Compact Quick Action Strip */}
-          <section className="wr-glass-card flex flex-col justify-between gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Rocket className="h-4 w-4 shrink-0 text-[var(--accent-purple-text)]" />
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Ação Rápida WR Health
-                </h3>
+          {/* Tela única completa em 2 colunas com ícones */}
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.45fr_1fr]">
+            {/* Coluna esquerda: Ações de Limpeza & Otimização */}
+            <div className="wr-glass-card rounded-2xl p-4">
+              <div className="mb-2 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[var(--accent-green-text)]" />
+                  <h3 className="text-xs font-bold text-[var(--text-primary)]">
+                    Ações de Limpeza & Otimização
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("cleanup")}
+                  className="cursor-pointer text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  Ver tudo →
+                </button>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                Ative o Modo Rocket (energia + RAM + DNS) em um clique ou inicie uma
-                limpeza segura do sistema sem tocar nos seus arquivos pessoais.
-              </p>
+
+              <div className="divide-y divide-[var(--border-subtle)]/60">
+                {CLEANUP_MODES.slice(0, 4).map((mode) => {
+                  const Icon = mode.icon;
+                  const isGreen = mode.accent === "green";
+                  return (
+                    <div
+                      key={mode.id}
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                            isGreen
+                              ? "bg-[#22c55e]/15 text-[var(--accent-green-text)]"
+                              : "bg-purple-500/15 text-[var(--accent-purple-text)]"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="break-words text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
+                            {mode.title}
+                          </p>
+                          <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+                            {mode.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openModeModal(mode)}
+                        className={`shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                          isGreen
+                            ? "border-[#22c55e]/30 bg-[#22c55e]/12 text-[var(--accent-green-text)] hover:bg-[#22c55e]/20"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]"
+                        }`}
+                      >
+                        Executar
+                      </button>
+                    </div>
+                  );
+                })}
+
+                <div className="flex items-center justify-between gap-3 pt-2.5 pb-1">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-500/15 text-[var(--accent-purple-text)]">
+                      <img
+                        src={whaleRocketLogo}
+                        alt="Modo Rocket"
+                        className="h-4 w-4 object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
+                        Modo Rocket (Energia + RAM + DNS)
+                      </p>
+                      <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+                        Otimização completa em um clique
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveOptTool("turbo")}
+                    className="shrink-0 cursor-pointer rounded-lg bg-purple-600 px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-purple-500"
+                  >
+                    Ativar
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => openModeModal(CLEANUP_MODES[0])}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#22c55e]/40 bg-[#22c55e]/15 px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[#22c55e]/25 sm:w-auto"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[var(--accent-green-text)]" />
-                Limpeza Básica
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveOptTool("turbo")}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-purple-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-purple-500 sm:w-auto"
-              >
-                <img
-                  src={whaleRocketLogo}
-                  alt="Modo Rocket"
-                  className="h-4 w-4 object-contain"
-                />
-                Modo Rocket
-              </button>
+            {/* Coluna direita: Discos & Estabilidade */}
+            <div className="wr-glass-card rounded-2xl p-4">
+              <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <HardDrive className="h-4 w-4 text-sky-400" />
+                  <h3 className="text-xs font-bold text-[var(--text-primary)]">
+                    Discos & Estabilidade
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("disks")}
+                  className="cursor-pointer text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  Detalhes →
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {diskHealth && diskHealth.disks.length > 0 ? (
+                  diskHealth.disks.slice(0, 3).map((d) => {
+                    const lifePct =
+                      d.lifeRemainingPercent ??
+                      (d.wearPercent != null ? 100 - d.wearPercent : 100);
+                    const healthy = d.healthStatus === "Saudável";
+                    return (
+                      <div key={d.friendlyName}>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="break-words font-semibold text-[var(--text-primary)]">
+                            {d.friendlyName}
+                          </span>
+                          <span
+                            className={`shrink-0 text-[11px] font-semibold ${
+                              healthy
+                                ? "text-[var(--accent-green-text)]"
+                                : "text-amber-400"
+                            }`}
+                          >
+                            {d.sizeGb} GB • {d.healthStatus}
+                            {d.temperatureC ? ` • ${d.temperatureC}°C` : ""}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className={`h-full rounded-full ${
+                              healthy ? "bg-[#22c55e]" : "bg-amber-400"
+                            }`}
+                            style={{
+                              width: `${Math.max(8, Math.min(100, lifePct))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2.5 text-xs text-[var(--text-muted)]">
+                    Verificando sensores SMART dos discos...
+                  </p>
+                )}
+
+                <div className="divide-y divide-[var(--border-subtle)]/60 border-t border-[var(--border-subtle)] pt-2">
+                  <div className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                        <Activity className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[var(--text-primary)]">
+                          Estabilidade do Windows
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Quedas, telas azuis e histórico de 30 dias
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("stability")}
+                      className="shrink-0 cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]"
+                    >
+                      Abrir
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 py-2.5 last:pb-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
+                        <Gauge className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[var(--text-primary)]">
+                          Discos, Bateria & Benchmark
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Saúde detalhada e teste de velocidade do SSD
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("disks")}
+                      className="shrink-0 cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]"
+                    >
+                      Testar
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-          </section>
-
-          {/* Module Guide */}
-          <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab("cleanup")}
-              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Sparkles className="h-4 w-4 text-[var(--accent-green-text)]" />
-                Limpeza & Otimização
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Remova caches, temporários do Windows, navegadores e encontre as pastas que mais ocupam espaço.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("disks")}
-              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <HardDrive className="h-4 w-4 text-sky-400" />
-                Discos & Bateria
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Sensores SMART (vida útil, temperatura, horas de uso), saúde da bateria e teste real de velocidade.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("stability")}
-              className="wr-glass-card cursor-pointer rounded-2xl p-4 text-left transition-colors hover:bg-[var(--bg-card-hover)]"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Activity className="h-4 w-4 text-amber-400" />
-                Estabilidade & Histórico
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Leia quedas, telas azuis e travamentos em português simples e acompanhe a evolução dos últimos 30 dias.
-              </p>
-            </button>
           </section>
         </>
       )}

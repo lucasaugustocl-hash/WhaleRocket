@@ -51,7 +51,7 @@ export function UninstallerWindow() {
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
           <span>Desinstalador</span>
           <span className="rounded-full border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300">
-            v0.11.19 BETA
+            v0.11.20 BETA
           </span>
         </div>
         <button

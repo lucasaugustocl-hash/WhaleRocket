@@ -314,29 +314,37 @@ export function Startup({ theme }: StartupProps) {
           <nav className="flex flex-wrap items-center gap-4">
             {(
               [
-                { id: "startup", label: `Programas (${items.length})` },
+                {
+                  id: "startup",
+                  label: `Programas (${items.length})`,
+                  icon: Power,
+                },
                 {
                   id: "tasks",
                   label: `Tarefas${audit ? ` (${audit.tasks.length})` : ""}`,
+                  icon: AppWindow,
                 },
                 {
                   id: "services",
                   label: `Serviços${audit ? ` (${audit.services.length})` : ""}`,
+                  icon: Shield,
                 },
-              ] as { id: StartupTab; label: string }[]
+              ] as const
             ).map((tab) => {
+              const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`cursor-pointer border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
                     active
                       ? "border-[#22c55e] text-[var(--text-primary)]"
                       : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   {tab.label}
                 </button>
               );
