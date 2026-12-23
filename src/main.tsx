@@ -9,7 +9,6 @@ import App from "./App";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { DesktopWidgetWindow } from "./components/DesktopWidgetWindow";
 import { GamingOverlayWindow } from "./components/GamingOverlayWindow";
-import { RocketBootWindow } from "./components/RocketBootWindow";
 import { RocketWallpaperWindow } from "./components/RocketWallpaperWindow";
 import { TrayMenuWindow } from "./components/TrayMenuWindow";
 import { TrayNoticeToast } from "./components/TrayNoticeToast";
@@ -33,7 +32,6 @@ const isLiveOverlayWindow =
   windowLabel === "live-overlay" || search.includes("overlay=live");
 const isRocketWallpaperWindow =
   windowLabel === "rocket-wallpaper" || windowLabel.startsWith("rocket-wallpaper-");
-const isRocketBootWindow = windowLabel === "rocket-boot";
 const isGamingOverlayWindow = windowLabel === "wr-gaming-overlay";
 const isWrPaletteWindow = windowLabel === "wr-palette";
 const isDesktopWidgetWindow = windowLabel.startsWith("widget-");
@@ -69,8 +67,6 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <WrLiveOverlayWindow standaloneWindow={true} />
     ) : isRocketWallpaperWindow ? (
       <RocketWallpaperWindow />
-    ) : isRocketBootWindow ? (
-      <RocketBootWindow />
     ) : isGamingOverlayWindow ? (
       <GamingOverlayWindow />
     ) : isWrPaletteWindow ? (

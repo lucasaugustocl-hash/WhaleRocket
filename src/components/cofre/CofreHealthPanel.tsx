@@ -89,7 +89,7 @@ export function CofreHealthPanel({ onRestored }: Props) {
                   key={it.id}
                   className="flex items-center justify-between rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[11px]"
                 >
-                  <span className="truncate font-medium text-[var(--text-primary)]">
+                  <span className="break-words font-medium leading-snug text-[var(--text-primary)]">
                     {it.title}
                   </span>
                   <span className="shrink-0 text-amber-300">{it.reason}</span>

@@ -1,6 +1,5 @@
 mod atualizacao;
 mod automations;
-mod boot;
 mod cleaner;
 mod cofre;
 mod cofre_bridge;
@@ -25,11 +24,6 @@ mod temperatures;
 mod wallpaper;
 mod widgets;
 
-use boot::{
-    close_rocket_boot_window, get_rocket_boot_config, get_rocket_boot_media_url,
-    maybe_run_rocket_boot_on_startup, pick_rocket_boot_media, preview_rocket_boot,
-    reset_rocket_boot_defaults, save_rocket_boot_config, set_quiet_windows_boot, RocketBootState,
-};
 use cleaner::{
     clean_ram, delete_large_file, empty_recycle_bin, reveal_in_explorer, run_cleanup, run_safe_cleanup,
     scan_cleanup_targets, scan_large_files,
@@ -1484,9 +1478,7 @@ async fn run_full_uninstall(
         // Tira o programa auxiliar do WR Cofre dos navegadores (chaves do registro).
         cofre_bridge::unregister_native_host();
 
-        // Devolve a tela de inicialização do Windows ao normal (antes de apagar as configurações).
-        boot::restore_quiet_boot_if_enabled_by_app();
-        // E o que o Modo Gamer tenha deixado alterado.
+        // Devolve o que o Modo Gamer tenha deixado alterado.
         gaming::restore_on_uninstall();
 
         let script = format!(
@@ -1651,7 +1643,6 @@ pub fn run() {
         .manage(cofre_bridge::Bridge::new(Some(cofre::data_dir().join("cofre_pairs.json"))))
         .manage(connect::ConnectState::new(cofre::data_dir().join("connect_pairs.json")))
         .manage(SuiteProState::new())
-        .manage(RocketBootState::new())
         .manage(AppBehaviorState {
             minimize_to_tray: AtomicBool::new(false),
             last_tray_notice: Mutex::new(None),
@@ -1732,7 +1723,6 @@ pub fn run() {
             // Background prewarm of the Glass tray menu + restore saved desktop widgets & wallpaper
             let prewarm_app = app.handle().clone();
             std::thread::spawn(move || {
-                maybe_run_rocket_boot_on_startup(&prewarm_app);
                 std::thread::sleep(std::time::Duration::from_millis(1800));
                 create_tray_menu_window(&prewarm_app, None);
                 suite_pro::prewarm_wr_palette(&prewarm_app);
@@ -2019,14 +2009,6 @@ pub fn run() {
             apply_environment_mode,
             toggle_wr_palette,
             hide_wr_palette,
-            get_rocket_boot_config,
-            get_rocket_boot_media_url,
-            save_rocket_boot_config,
-            pick_rocket_boot_media,
-            set_quiet_windows_boot,
-            reset_rocket_boot_defaults,
-            preview_rocket_boot,
-            close_rocket_boot_window,
             cofre::cofre_health_report,
             cofre::cofre_list_backups,
             sonar_insights::get_windows_crash_report,

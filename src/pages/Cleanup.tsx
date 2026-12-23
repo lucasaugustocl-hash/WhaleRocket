@@ -373,60 +373,61 @@ export function Cleanup({ theme }: CleanupProps) {
 
   return (
     <div className="space-y-5 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3.5">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-subtle)]">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 pb-2.5">
           <ModuleWhaleEmblem module="cleanup" theme={theme} />
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                WR Health
-              </h2>
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
-                {(
-                  [
-                    { id: "overview", label: "Visão Geral" },
-                    { id: "cleanup", label: "Limpeza" },
-                    { id: "disks", label: "Discos & Bateria" },
-                    { id: "stability", label: "Estabilidade" },
-                  ] as const
-                ).map((t) => {
-                  const active = activeTab === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setActiveTab(t.id)}
-                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all ${
-                        active
-                          ? "bg-[#22c55e] text-slate-950 shadow-sm"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Central de saúde, limpeza segura, armazenamento e estabilidade do Windows em um só lugar.
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              WR Health
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Saúde dos discos, limpeza segura e estabilidade do Windows.
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleExportLaudoRocket}
-          disabled={exportingLaudo || !overview}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
-        >
-          {exportingLaudo ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <FileDown className="h-3.5 w-3.5 text-[var(--accent-purple-text)]" />
-          )}
-          Laudo Rocket
-        </button>
+        <div className="flex flex-wrap items-center gap-5">
+          <nav className="flex flex-wrap items-center gap-4">
+            {(
+              [
+                { id: "overview", label: "Visão Geral" },
+                { id: "cleanup", label: "Limpeza" },
+                { id: "disks", label: "Discos & Bateria" },
+                { id: "stability", label: "Estabilidade" },
+              ] as const
+            ).map((t) => {
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`cursor-pointer border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-[#22c55e] text-[var(--text-primary)]"
+                      : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            onClick={handleExportLaudoRocket}
+            disabled={exportingLaudo || !overview}
+            className="mb-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+          >
+            {exportingLaudo ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileDown className="h-3.5 w-3.5 text-[var(--accent-green-text)]" />
+            )}
+            Laudo Rocket
+          </button>
+        </div>
       </header>
 
       {laudoNotice && (
@@ -438,71 +439,71 @@ export function Cleanup({ theme }: CleanupProps) {
 
       {activeTab === "overview" && (
         <>
-          {/* 4 Hero Summary Cards */}
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+          {/* 4 Compact Summary Cards */}
+          <section className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Discos (SMART)
               </p>
-              <p className="mt-1 text-lg font-bold text-[var(--accent-green-text)]">
+              <p className="mt-0.5 text-sm font-bold text-[var(--accent-green-text)]">
                 {diskHealth && diskHealth.disks.length > 0
                   ? diskHealth.disks.every((d) => d.healthStatus === "Saudável")
                     ? "Saudável"
                     : "Atenção"
                   : "Verificando..."}
               </p>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 {diskHealth?.disks.length ?? 0} unidade(s) monitorada(s)
               </p>
             </div>
 
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Bateria / Energia
               </p>
-              <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">
+              <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
                 {diskHealth?.battery
                   ? `${diskHealth.battery.healthPercent ?? diskHealth.battery.chargePercent}%`
                   : "Desktop (Tomada)"}
               </p>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 {diskHealth?.battery
                   ? "Saúde estimada da bateria"
                   : "Sem bateria interna"}
               </p>
             </div>
 
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Limpeza Segura
               </p>
-              <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">
+              <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
                 {CLEANUP_MODES.length} modos
               </p>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 Arquivos pessoais protegidos
               </p>
             </div>
 
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Estabilidade & Erros
               </p>
               <button
                 type="button"
                 onClick={() => setActiveTab("stability")}
-                className="mt-1 cursor-pointer text-left text-lg font-bold text-[var(--accent-green-text)] hover:underline"
+                className="mt-0.5 cursor-pointer text-left text-sm font-bold text-[var(--accent-green-text)] hover:underline"
               >
                 Analisar agora →
               </button>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 Quedas, telas azuis e apps
               </p>
             </div>
           </section>
 
-          {/* Quick Action Hub Banner */}
-          <section className="wr-glass-card flex flex-col justify-between gap-4 rounded-2xl border border-purple-500/30 p-5 sm:flex-row sm:items-center">
+          {/* Compact Quick Action Strip */}
+          <section className="wr-glass-card flex flex-col justify-between gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <Rocket className="h-4 w-4 shrink-0 text-[var(--accent-purple-text)]" />
@@ -728,7 +729,7 @@ export function Cleanup({ theme }: CleanupProps) {
                   className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-[var(--text-primary)]">
+                    <span className="break-words font-semibold leading-snug text-[var(--text-primary)]">
                       {d.friendlyName}
                     </span>
                     <span

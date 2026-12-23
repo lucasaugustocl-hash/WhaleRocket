@@ -580,63 +580,64 @@ export function WrGaming({ theme }: WrGamingProps) {
 
   return (
     <div className="space-y-5 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-3.5">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-subtle)]">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 pb-2.5">
           <ModuleWhaleEmblem module="gaming" theme={theme} />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 WR Gaming
               </h1>
-              <nav className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
-                {(
-                  [
-                    { id: "boost", label: "Modo Gamer", icon: Rocket },
-                    { id: "overlay", label: "Overlay FPS", icon: Gauge },
-                    { id: "live", label: "WR Live", icon: Video },
-                    { id: "clipe", label: "WR Palette", icon: ClipboardList },
-                    { id: "sync", label: "WR Sync", icon: FolderSync },
-                  ] as const
-                ).map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTab(item.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-all ${
-                        active
-                          ? "bg-[#22c55e] text-slate-950 shadow-sm"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </nav>
               {session.active && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#22c55e]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#4ade80]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#22c55e]/20 px-2 py-0.5 text-[10.5px] font-bold text-[#4ade80]">
                   <Flame className="h-3 w-3" />
                   Ativo • {fmtSession(elapsedSec)}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {tab === "boost"
-                ? "Ative o Modo Gamer reversível para priorizar jogos, energia e reduzir distrações."
+                ? "Modo Gamer reversível para priorizar jogos e energia."
                 : tab === "overlay"
-                  ? "Configure o HUD de FPS, clocks e temperaturas durante as partidas sem interferir em anti-cheat."
+                  ? "HUD de FPS, clocks e temperaturas durante as partidas."
                   : tab === "live"
-                    ? "Tire prints, grave partidas em MP4, extraia texto da tela e configure atalhos de captura."
+                    ? "Prints, gravação MP4, OCR e atalhos de captura."
                     : tab === "clipe"
-                      ? "Gerencie o histórico da área de transferência e snippets fixados do WR Palette."
-                      : "Exporte e importe perfis locais (.wrprofile) para levar suas configurações para outro PC."}
+                      ? "Área de transferência e snippets fixados do WR Palette."
+                      : "Exporte e importe perfis locais (.wrprofile)."}
             </p>
           </div>
         </div>
+
+        <nav className="flex flex-wrap items-center gap-4">
+          {(
+            [
+              { id: "boost", label: "Modo Gamer", icon: Rocket },
+              { id: "overlay", label: "Overlay FPS", icon: Gauge },
+              { id: "live", label: "WR Live", icon: Video },
+              { id: "clipe", label: "WR Palette", icon: ClipboardList },
+              { id: "sync", label: "WR Sync", icon: FolderSync },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-[#22c55e] text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {tab === "live" ? (

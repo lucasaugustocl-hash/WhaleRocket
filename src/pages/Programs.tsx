@@ -405,58 +405,51 @@ export function Programs({ theme }: ProgramsProps) {
 
   return (
     <div className="space-y-5 pb-6">
-      {/* Header — WR UpApps com seletor de abas ao lado do título e descrição para o usuário final */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-3.5">
+      {/* Header — WR UpApps compacto com abas sublinhadas */}
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-subtle)]">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 pb-2.5">
           <ModuleWhaleEmblem module="programs" theme={theme} />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                WR UpApps
-              </h2>
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
-                {(
-                  [
-                    { id: "overview", label: "Visão Geral" },
-                    { id: "updates", label: "Atualizações" },
-                    { id: "installed", label: "Instalados" },
-                    { id: "drivers", label: "Drivers" },
-                  ] as const
-                ).map((t) => {
-                  const active = activeTab === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setActiveTab(t.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
-                        active
-                          ? "bg-[#22c55e] text-slate-950 shadow-sm"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {t.label}
-                      {t.id === "updates" && updates.length > 0 && (
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                            active
-                              ? "bg-slate-950/20 text-slate-950"
-                              : "bg-amber-400/20 text-amber-300"
-                          }`}
-                        >
-                          {updates.length}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Atualizações estáveis oficiais, gerenciador de aplicativos com limpeza de sobras e drivers críticos assinados (WHQL).
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              WR UpApps
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Atualizações estáveis, programas instalados e drivers oficiais (WHQL).
             </p>
           </div>
         </div>
+
+        <nav className="flex flex-wrap items-center gap-4">
+          {(
+            [
+              { id: "overview", label: "Visão Geral" },
+              { id: "updates", label: "Atualizações" },
+              { id: "installed", label: "Instalados" },
+              { id: "drivers", label: "Drivers" },
+            ] as const
+          ).map((t) => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-[#22c55e] text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {t.label}
+                {t.id === "updates" && updates.length > 0 && (
+                  <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                    {updates.length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {activeTab === "drivers" ? (
@@ -465,26 +458,26 @@ export function Programs({ theme }: ProgramsProps) {
         <>
       {activeTab === "overview" && (
         <>
-          {/* 4 Hero Summary Cards */}
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+          {/* 4 Compact Summary Cards */}
+          <section className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Programas Instalados
               </p>
-              <p className="mt-1 text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+              <p className="mt-0.5 text-lg font-bold text-[var(--text-primary)] tabular-nums">
                 {stats.total}
               </p>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 {stats.systemCount} sistema • {stats.userCount} usuário
               </p>
             </div>
 
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Atualizações Pendentes
               </p>
               <p
-                className={`mt-1 text-2xl font-bold tabular-nums ${
+                className={`mt-0.5 text-lg font-bold tabular-nums ${
                   hasCheckedUpdates && updates.length > 0
                     ? "text-[var(--status-warning)]"
                     : "text-[var(--accent-green-text)]"
@@ -492,7 +485,7 @@ export function Programs({ theme }: ProgramsProps) {
               >
                 {hasCheckedUpdates ? updates.length : "—"}
               </p>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 {checkingUpdates
                   ? "Verificando pacotes..."
                   : hasCheckedUpdates
@@ -503,37 +496,37 @@ export function Programs({ theme }: ProgramsProps) {
               </p>
             </div>
 
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Drivers Críticos (WHQL)
               </p>
               <button
                 type="button"
                 onClick={() => setActiveTab("drivers")}
-                className="mt-1 cursor-pointer text-left text-base font-bold text-[var(--accent-green-text)] hover:underline"
+                className="mt-0.5 cursor-pointer text-left text-sm font-bold text-[var(--accent-green-text)] hover:underline"
               >
                 Verificar drivers →
               </button>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 Vídeo, rede, áudio e chipset
               </p>
             </div>
 
-            <div className="wr-glass-card rounded-2xl p-4">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="wr-glass-card rounded-xl px-3.5 py-2.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Desinstalação Limpa
               </p>
-              <p className="mt-1 text-base font-bold text-[var(--text-primary)]">
+              <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
                 Sobras ativas
               </p>
-              <p className="mt-0.5 text-[10.5px] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
                 AppData e ProgramData
               </p>
             </div>
           </section>
 
-          {/* Quick Action Banner */}
-          <section className="wr-glass-card flex flex-col justify-between gap-4 rounded-2xl border border-[#22c55e]/25 p-5 sm:flex-row sm:items-center">
+          {/* Compact Quick Action Strip */}
+          <section className="wr-glass-card flex flex-col justify-between gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center">
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Ação Rápida WR UpApps
@@ -654,7 +647,7 @@ export function Programs({ theme }: ProgramsProps) {
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-[var(--text-primary)]">
+                    <p className="break-words font-semibold leading-snug text-[var(--text-primary)]">
                       {u.name}
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)] tabular-nums">

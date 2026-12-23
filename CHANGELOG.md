@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+## 0.11.19 — 2026-12-22
+
+### Alterado
+- **Revisão Visual V2 dos módulos:** cards mais compactos e limpos, cabeçalhos com abas sublinhadas minimalistas e remoção de cortes (`truncate`) em títulos e nomes de itens em *Hardware*, *WR Health*, *WR UpApps*, *Inicialização*, *WR Gaming*, *WR Skin* e painéis auxiliares (*Saúde do Cofre*, *Editor do Deck* e *Regras Automáticas*).
+
+### Removido
+- **Rocket Boot** removido completamente do aplicativo, do backend e da tela de instalação (arquivos, comandos, aba e janela).
+
+### Corrigido
+- **Rocket Wallpaper no modo Duplicar (multi-monitor):** corrigido o acoplamento Win32 das janelas de papel de parede em setups com múltiplos monitores e DPI misto (`WS_CHILD` no lugar de `WS_POPUP`, remoção de `SWP_NOSENDCHANGING` para redimensionamento correto do WebView2 e posicionamento de `direct_worker` em `HWND_BOTTOM`).
+
 ## 0.11.18 — 2026-12-21
 
 ### Adicionado

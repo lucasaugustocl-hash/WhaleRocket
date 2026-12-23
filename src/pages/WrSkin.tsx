@@ -13,19 +13,16 @@ import {
   Palette,
   Pin,
   Plus,
-  Rocket,
   RotateCcw,
   Trash2,
   Unlock,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ModuleWhaleEmblem } from "../components/ModuleWhaleEmblem";
-import type { RocketBootConfig } from "../components/RocketBootWindow";
 import type { AppTheme } from "../components/Sidebar";
 import { WidgetCardRenderer } from "../components/widgets/WidgetCards";
 import { WIDGET_SKINS } from "../components/widgets/widgetSkins";
 import { WidgetPresetsBar } from "../components/widgets/WidgetPresetsBar";
-import { WrRocketBootTab } from "../components/WrRocketBootTab";
 import { WrToggleSwitch } from "../components/WrToggleSwitch";
 import { WrWallpaperTab } from "../components/WrWallpaperTab";
 import {
@@ -66,9 +63,7 @@ const DEFAULT_WIDGETS_CONFIG: WidgetsStoreConfig = {
 };
 
 export function WrSkin({ theme }: WrSkinProps) {
-  const [skinTab, setSkinTab] = useState<"widgets" | "wallpaper" | "boot">(
-    "widgets"
-  );
+  const [skinTab, setSkinTab] = useState<"widgets" | "wallpaper">("widgets");
   const [config, setConfig] = useState<WidgetsStoreConfig>(
     DEFAULT_WIDGETS_CONFIG
   );
@@ -79,7 +74,6 @@ export function WrSkin({ theme }: WrSkinProps) {
   );
   const [savingCity, setSavingCity] = useState(false);
   const [wallpaperMasterEnabled, setWallpaperMasterEnabled] = useState(true);
-  const [bootConfig, setBootConfig] = useState<RocketBootConfig | null>(null);
   const [togglingMaster, setTogglingMaster] = useState(false);
 
   useEffect(() => {
@@ -101,10 +95,6 @@ export function WrSkin({ theme }: WrSkinProps) {
           setWallpaperMasterEnabled(w.masterEnabled);
         }
       })
-      .catch(() => {});
-
-    invoke<RocketBootConfig>("get_rocket_boot_config")
-      .then((b) => b && setBootConfig(b))
       .catch(() => {});
 
     const unlisten = listen<WidgetsStoreConfig>(
@@ -131,17 +121,9 @@ export function WrSkin({ theme }: WrSkinProps) {
       }
     );
 
-    const unlistenBoot = listen<RocketBootConfig>(
-      "wr-boot-config-updated",
-      (ev) => {
-        if (ev.payload) setBootConfig(ev.payload);
-      }
-    );
-
     return () => {
       unlisten.then((f) => f()).catch(() => {});
       unlistenWp.then((f) => f()).catch(() => {});
-      unlistenBoot.then((f) => f()).catch(() => {});
     };
   }, []);
 
@@ -536,31 +518,28 @@ export function WrSkin({ theme }: WrSkinProps) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-subtle)]">
+        <div className="flex min-w-0 items-center gap-3 pb-2.5">
           <ModuleWhaleEmblem module="wrskin" theme={theme} />
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
               WR Skin
             </h1>
-            <p className="mt-0.5 text-sm text-[var(--text-muted)]">
-              {skinTab === "boot"
-                ? "Personalize a tela de entrada do Windows com animações próprias e compatibilidade global."
-                : "Deixe sua área de trabalho com a sua cara usando widgets úteis, wallpapers animados e tela de boot."}
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Widgets na área de trabalho e wallpapers animados.
             </p>
           </div>
         </div>
 
-        {/* Fixed switcher always next to the WR Skin title + Master Toggle Switch on the right */}
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex shrink-0 items-center gap-1 rounded-xl bg-[var(--bg-subtle)] p-1">
+        <div className="flex flex-wrap items-center gap-5">
+          <nav className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => setSkinTab("widgets")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
                 skinTab === "widgets"
-                  ? "bg-[#22c55e] text-slate-950"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "border-[#22c55e] text-[var(--text-primary)]"
+                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -569,37 +548,23 @@ export function WrSkin({ theme }: WrSkinProps) {
             <button
               type="button"
               onClick={() => setSkinTab("wallpaper")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
                 skinTab === "wallpaper"
-                  ? "bg-purple-600 text-white"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "border-[#22c55e] text-[var(--text-primary)]"
+                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
               <ImageIcon className="h-3.5 w-3.5" />
               Rocket Wallpaper
             </button>
-            <button
-              type="button"
-              onClick={() => setSkinTab("boot")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                skinTab === "boot"
-                  ? "bg-sky-500 text-slate-950"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <Rocket className="h-3.5 w-3.5" />
-              Rocket Boot
-            </button>
-          </div>
+          </nav>
 
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">
-              {skinTab === "widgets" ? "Widgets" : skinTab === "wallpaper" ? "Wallpaper" : "Boot"}{" "}
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1">
+            <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              {skinTab === "widgets" ? "Widgets" : "Wallpaper"}{" "}
               {(skinTab === "widgets"
                 ? config.masterEnabled
-                : skinTab === "wallpaper"
-                  ? wallpaperMasterEnabled
-                  : Boolean(bootConfig?.enabled))
+                : wallpaperMasterEnabled)
                 ? "ligado"
                 : "desligado"}
             </span>
@@ -608,23 +573,19 @@ export function WrSkin({ theme }: WrSkinProps) {
               checked={
                 skinTab === "widgets"
                   ? config.masterEnabled
-                  : skinTab === "wallpaper"
-                    ? wallpaperMasterEnabled
-                    : Boolean(bootConfig?.enabled)
+                  : wallpaperMasterEnabled
               }
               title={
                 skinTab === "widgets"
                   ? "Ligar ou desligar Rocket Widgets"
-                  : skinTab === "wallpaper"
-                    ? "Ligar ou desligar Rocket Wallpaper"
-                    : "Ligar ou desligar Rocket Boot"
+                  : "Ligar ou desligar Rocket Wallpaper"
               }
               onChange={async (next) => {
                 setTogglingMaster(true);
                 try {
                   if (skinTab === "widgets") {
                     await handleToggleMasterWidgets();
-                  } else if (skinTab === "wallpaper") {
+                  } else {
                     const updated = await invoke<{ masterEnabled?: boolean }>(
                       "set_wallpaper_master_enabled",
                       { enabled: next }
@@ -632,21 +593,6 @@ export function WrSkin({ theme }: WrSkinProps) {
                     if (updated && typeof updated.masterEnabled === "boolean") {
                       setWallpaperMasterEnabled(updated.masterEnabled);
                     }
-                  } else {
-                    const base: RocketBootConfig = bootConfig ?? {
-                      enabled: false,
-                      preset: "whale-launch",
-                      welcomeText: "Bem-vindo ao seu PC",
-                      subtitleText: "Whale Rocket Suite",
-                      durationSec: 3,
-                      customMediaPath: null,
-                      quietWindowsBoot: false,
-                    };
-                    const saved = await invoke<RocketBootConfig>(
-                      "save_rocket_boot_config",
-                      { config: { ...base, enabled: next } }
-                    );
-                    setBootConfig(saved);
                   }
                 } catch {
                   // ignore
@@ -661,8 +607,6 @@ export function WrSkin({ theme }: WrSkinProps) {
 
       {skinTab === "wallpaper" ? (
         <WrWallpaperTab />
-      ) : skinTab === "boot" ? (
-        <WrRocketBootTab />
       ) : (
         <>
           {/* Dedicated Uniform & Centered Customization Box for Rocket Widgets */}

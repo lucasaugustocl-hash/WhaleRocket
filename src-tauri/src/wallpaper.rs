@@ -7,7 +7,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -543,7 +543,7 @@ fn attach_behind_desktop_icons(
     const SWP_NOACTIVATE: u32 = 0x0010;
     const SWP_FRAMECHANGED: u32 = 0x0020;
     const SWP_SHOWWINDOW: u32 = 0x0040;
-    const SWP_NOSENDCHANGING: u32 = 0x0400;
+    const HWND_BOTTOM: isize = 1;
     const GWL_STYLE: i32 = -16;
     const GWL_EXSTYLE: i32 = -20;
     const WS_CAPTION: i32 = 0x00C0_0000;
@@ -551,6 +551,7 @@ fn attach_behind_desktop_icons(
     const WS_MINIMIZEBOX: i32 = 0x0002_0000;
     const WS_MAXIMIZEBOX: i32 = 0x0001_0000;
     const WS_POPUP: i32 = -2147483648; // 0x8000_0000
+    const WS_CHILD: i32 = 0x4000_0000;
     const WS_EX_TOOLWINDOW: i32 = 0x0000_0080;
     const WS_EX_NOACTIVATE: i32 = 0x0800_0000;
     const WS_EX_APPWINDOW: i32 = 0x0004_0000;
@@ -601,9 +602,11 @@ fn attach_behind_desktop_icons(
     let worker_cls = to_wide("WorkerW");
 
     unsafe {
-        // Force borderless popup style so Windows never clamps multi-monitor spans to a single display
+        // Convert to clean borderless child style so multiple monitor windows never get clipped or clamped
         let style = GetWindowLongW(hwnd, GWL_STYLE);
-        let next_style = (style & !(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)) | WS_POPUP;
+        let next_style =
+            (style & !(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP))
+                | WS_CHILD;
         if next_style != style {
             let _ = SetWindowLongW(hwnd, GWL_STYLE, next_style);
         }
@@ -636,20 +639,21 @@ fn attach_behind_desktop_icons(
             }
         };
 
-        let pos_flags = SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOSENDCHANGING;
+        // Do NOT pass SWP_NOSENDCHANGING — WebView2 needs WM_WINDOWPOSCHANGING to resize on secondary monitors/DPI
+        let pos_flags = SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW;
 
         // Check Windows 11 24H2+ layout first: SHELLDLL_DefView directly under Progman
         let direct_shell = FindWindowExW(progman, 0, shell_cls.as_ptr(), std::ptr::null());
         let direct_worker = FindWindowExW(progman, 0, worker_cls.as_ptr(), std::ptr::null());
 
         if direct_shell != 0 && direct_worker != 0 {
-            // Windows 11 24H2+: place under Progman, right behind SHELLDLL_DefView and above WorkerW
+            // Windows 11 24H2+: place under Progman, right behind SHELLDLL_DefView; keep WorkerW at bottom
             let _ = SetParent(hwnd, progman);
             let (local_x, local_y) = to_local(progman);
             let _ = SetWindowPos(hwnd, direct_shell, local_x, local_y, w, h, pos_flags);
             let _ = SetWindowPos(
                 direct_worker,
-                hwnd,
+                HWND_BOTTOM,
                 0,
                 0,
                 0,
@@ -1122,8 +1126,6 @@ fn apply_active_wallpaper_internal(
         keep_labels.push(label.clone());
 
         if let Some(existing) = app.get_webview_window(&label) {
-            let _ = existing.set_size(PhysicalSize::new(w, h));
-            let _ = existing.set_position(PhysicalPosition::new(x, y));
             attach_behind_desktop_icons(&existing, x, y, w as i32, h as i32);
             let _ = existing.show();
         } else {
@@ -1143,8 +1145,6 @@ fn apply_active_wallpaper_internal(
             .build()
             .map_err(|e| format!("Não foi possível iniciar a janela Rocket Wallpaper: {}", e))?;
 
-            let _ = win.set_size(PhysicalSize::new(w, h));
-            let _ = win.set_position(PhysicalPosition::new(x, y));
             attach_behind_desktop_icons(&win, x, y, w as i32, h as i32);
         }
     }

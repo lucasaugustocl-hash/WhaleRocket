@@ -157,7 +157,7 @@ export function AutomationsSettingsCard() {
               className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2.5"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                <p className="break-words text-sm font-medium leading-snug text-[var(--text-primary)]">
                   {r.name}
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)]">

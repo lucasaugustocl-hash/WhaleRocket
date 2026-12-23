@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Whale Rocket Suite Setup",
-  "version": "0.11.18",
+  "version": "0.11.19",
   "identifier": "com.whalerocket.setup",
   "build": {
     "frontendDist": "../dist"
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Instalador — Whale Rocket Suite v0.11.18 Beta",
+        "title": "Instalador — Whale Rocket Suite v0.11.19 Beta",
         "width": 680,
         "height": 560,
         "center": true,

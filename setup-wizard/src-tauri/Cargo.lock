@@ -4133,7 +4133,7 @@ dependencies = [
 
 [[package]]
 name = "whalerocket_setup"
-version = "0.11.18"
+version = "0.11.19"
 dependencies = [
  "serde",
  "serde_json",

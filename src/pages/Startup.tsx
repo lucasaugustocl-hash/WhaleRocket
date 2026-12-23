@@ -292,74 +292,75 @@ export function Startup({ theme }: StartupProps) {
 
   return (
     <div className="space-y-5 pb-6">
-      {/* Header com abas ao lado do título */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-3.5">
+      {/* Header compacto com abas sublinhadas */}
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-subtle)]">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 pb-2.5">
           <ModuleWhaleEmblem module="startup" theme={theme} />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                Inicialização
-              </h2>
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
-                {(
-                  [
-                    { id: "startup", label: `Programas (${items.length})` },
-                    {
-                      id: "tasks",
-                      label: `Tarefas${audit ? ` (${audit.tasks.length})` : ""}`,
-                    },
-                    {
-                      id: "services",
-                      label: `Serviços${audit ? ` (${audit.services.length})` : ""}`,
-                    },
-                  ] as { id: StartupTab; label: string }[]
-                ).map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all ${
-                        active
-                          ? "bg-[#22c55e] text-slate-950 shadow-sm"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              Inicialização
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {activeTab === "startup"
-                ? "Escolha quais programas abrem junto com o Windows para deixar o boot mais rápido."
+                ? "Programas que abrem junto com o Windows."
                 : activeTab === "tasks"
-                  ? "Gerencie rotinas agendadas de terceiros que iniciam em segundo plano fora da lista comum."
-                  : "Audite serviços em segundo plano instalados por outros programas no sistema."}
+                  ? "Rotinas agendadas de terceiros em segundo plano."
+                  : "Serviços em segundo plano de outros programas."}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            activeTab === "startup" ? loadItems(true) : loadAudit(true)
-          }
-          disabled={activeTab === "startup" ? loading : loadingAudit}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-50 sm:w-auto"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${
-              (activeTab === "startup" ? loading : loadingAudit)
-                ? "animate-spin"
-                : ""
-            }`}
-          />
-          Atualizar
-        </button>
+        <div className="flex flex-wrap items-center gap-5">
+          <nav className="flex flex-wrap items-center gap-4">
+            {(
+              [
+                { id: "startup", label: `Programas (${items.length})` },
+                {
+                  id: "tasks",
+                  label: `Tarefas${audit ? ` (${audit.tasks.length})` : ""}`,
+                },
+                {
+                  id: "services",
+                  label: `Serviços${audit ? ` (${audit.services.length})` : ""}`,
+                },
+              ] as { id: StartupTab; label: string }[]
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`cursor-pointer border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-[#22c55e] text-[var(--text-primary)]"
+                      : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            onClick={() =>
+              activeTab === "startup" ? loadItems(true) : loadAudit(true)
+            }
+            disabled={activeTab === "startup" ? loading : loadingAudit}
+            className="mb-2 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${
+                (activeTab === "startup" ? loading : loadingAudit)
+                  ? "animate-spin"
+                  : ""
+              }`}
+            />
+            Atualizar
+          </button>
+        </div>
       </header>
 
       {activeTab === "tasks" && (
