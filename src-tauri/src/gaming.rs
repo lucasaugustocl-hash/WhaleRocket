@@ -2166,7 +2166,9 @@ pub fn toggle_gaming_overlay_from_hotkey(app: &tauri::AppHandle) {
         cfg.overlay.enabled = !cfg.overlay.enabled;
         let cloned = cfg.clone();
         drop(cfg);
-        let _ = persist_gaming_config(&cloned);
+        if let Err(e) = persist_gaming_config(&cloned) {
+            eprintln!("[wr-gaming] Falha ao salvar overlay.enabled: {}", e);
+        }
         apply_gpu_preferences(&cloned);
         let _ = sync_gaming_overlay_window(app, &st, &cloned.overlay);
         let sess = st.session.lock().map(|s| s.clone()).unwrap_or_default();
@@ -2187,7 +2189,9 @@ pub fn cycle_gaming_overlay_layout_from_hotkey(app: &tauri::AppHandle) {
         }
         let cloned = cfg.clone();
         drop(cfg);
-        let _ = persist_gaming_config(&cloned);
+        if let Err(e) = persist_gaming_config(&cloned) {
+            eprintln!("[wr-gaming] Falha ao salvar configuração de overlay: {}", e);
+        }
         apply_gpu_preferences(&cloned);
         let _ = sync_gaming_overlay_window(app, &st, &cloned.overlay);
         let sess = st.session.lock().map(|s| s.clone()).unwrap_or_default();
@@ -2210,7 +2214,9 @@ pub fn cycle_gaming_overlay_position_from_hotkey(app: &tauri::AppHandle) {
         }
         let cloned = cfg.clone();
         drop(cfg);
-        let _ = persist_gaming_config(&cloned);
+        if let Err(e) = persist_gaming_config(&cloned) {
+            eprintln!("[wr-gaming] Falha ao salvar configuração de overlay: {}", e);
+        }
         apply_gpu_preferences(&cloned);
         let _ = sync_gaming_overlay_window(app, &st, &cloned.overlay);
         let sess = st.session.lock().map(|s| s.clone()).unwrap_or_default();

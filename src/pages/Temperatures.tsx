@@ -157,11 +157,11 @@ export function Temperatures({
                   </span>
                 )}
               </div>
-              <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
+              <p className="mt-1 break-words text-xs leading-snug text-[var(--text-muted)]">
                 {data.cpuName || "Processador"}
               </p>
               {data.cpuSource && THERMAL_SOURCE_LABEL[data.cpuSource] && (
-                <p className="mt-0.5 truncate text-[10px] text-[var(--text-muted)]">
+                <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--text-muted)]">
                   Fonte: {THERMAL_SOURCE_LABEL[data.cpuSource]}
                 </p>
               )}
@@ -189,7 +189,7 @@ export function Temperatures({
                   </span>
                 )}
               </div>
-              <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
+              <p className="mt-1 break-words text-xs leading-snug text-[var(--text-muted)]">
                 {primaryGpu ? primaryGpu.name : "Nenhuma GPU com sensor"}
               </p>
               {primaryGpu && (
@@ -231,7 +231,7 @@ export function Temperatures({
                           key={d.name}
                           className="flex items-center justify-between gap-2 text-xs"
                         >
-                          <span className="truncate text-[var(--text-primary)]">
+                          <span className="break-words text-[var(--text-primary)]">
                             {d.name}
                           </span>
                           <span
@@ -276,7 +276,7 @@ export function Temperatures({
                       className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-medium text-[var(--text-primary)]">
+                        <span className="break-words text-xs font-medium text-[var(--text-primary)]">
                           {core.name}
                         </span>
                         <span

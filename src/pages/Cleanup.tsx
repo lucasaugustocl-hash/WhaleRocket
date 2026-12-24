@@ -25,6 +25,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import whaleRocketLogo from "../assets/whale-rocket-logo.png";
 import { ModuleWhaleEmblem } from "../components/ModuleWhaleEmblem";
+import { DuplicateFinderPanel } from "../components/health/DuplicateFinderPanel";
 import { SonarInsightsPanel } from "../components/sonar/SonarInsightsPanel";
 import {
   OptimizationModal,
@@ -824,6 +825,8 @@ export function Cleanup({ theme }: CleanupProps) {
           </div>
         </div>
       </section>
+
+      <DuplicateFinderPanel />
       </>
       )}
 

@@ -304,8 +304,8 @@ pub fn network_block(overview: &Value, pings: &Value) -> Value {
 static SCORE: Mutex<Option<u32>> = Mutex::new(None);
 
 /// Temas que o celular também conhece (ids do `AppTheme` do app).
-const THEMES: [&str; 10] = [
-    "dark", "professional", "carbon", "emerald", "light", "purple", "ocean", "futuristic", "sunset", "aurora",
+const THEMES: [&str; 9] = [
+    "dark", "professional", "nordic", "mocha", "forest", "purple", "crimson", "sunset", "aurora",
 ];
 
 /// Tema atual do app, para o celular e a extensão do navegador poderem "seguir o tema do PC".

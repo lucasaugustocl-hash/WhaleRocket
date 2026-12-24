@@ -203,7 +203,9 @@ export function DesktopWidgetWindow({ widgetId }: { widgetId: WidgetId }) {
     resizingRef.current = null;
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch (err) {
+      console.warn("[DesktopWidget] releasePointerCapture falhou:", err);
+    }
     invoke("set_widget_size", {
       widgetId,
       width: st.curW,

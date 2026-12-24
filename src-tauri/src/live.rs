@@ -213,6 +213,17 @@ pub fn cleanup_orphaned_temp_files() {
  * Supports arbitrary MP4/WebM sizes (zero Base64 memory spikes, instant seeking!)
  * ========================================================================== */
 static LIVE_MEDIA_PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+static LIVE_MEDIA_TOKEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+fn live_media_token() -> &'static str {
+    LIVE_MEDIA_TOKEN
+        .get_or_init(|| {
+            let mut bytes = [0u8; 24];
+            let _ = getrandom::fill(&mut bytes);
+            bytes.iter().map(|b| format!("{:02x}", b)).collect()
+        })
+        .as_str()
+}
 
 fn pct_encode_path(input: &str) -> String {
     let mut out = String::with_capacity(input.len() * 3);
@@ -310,11 +321,21 @@ fn handle_live_media_client(mut stream: std::net::TcpStream) {
         }
     }
 
-    let raw_path = target
-        .split_once("path=")
-        .map(|(_, q)| q.split('&').next().unwrap_or(""))
-        .map(pct_decode_path)
-        .unwrap_or_default();
+    let query = target.split_once('?').map(|(_, q)| q).unwrap_or("");
+    let mut raw_token = "";
+    let mut raw_path = String::new();
+    for part in query.split('&') {
+        if let Some(v) = part.strip_prefix("token=") {
+            raw_token = v;
+        } else if let Some(v) = part.strip_prefix("path=") {
+            raw_path = pct_decode_path(v);
+        }
+    }
+
+    if raw_token != live_media_token() {
+        let _ = stream.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        return;
+    }
 
     let file_path = PathBuf::from(&raw_path);
     if raw_path.is_empty() || !is_allowed_live_media_path(&file_path) {
@@ -371,7 +392,7 @@ fn handle_live_media_client(mut stream: std::net::TcpStream) {
 
     let chunk_len = end - start + 1;
     let mut header = format!(
-        "{}\r\nContent-Type: {}\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache\r\nConnection: close\r\n",
+        "{}\r\nContent-Type: {}\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nX-Content-Type-Options: nosniff\r\nCache-Control: private, no-store\r\nConnection: close\r\n",
         status_line, mime, chunk_len
     );
     if status_line.starts_with("HTTP/1.1 206") {
@@ -429,7 +450,12 @@ fn build_live_media_url(path: &std::path::Path) -> String {
         return String::new();
     }
     let path_str = path.to_string_lossy();
-    format!("http://127.0.0.1:{}/media?path={}", port, pct_encode_path(&path_str))
+    format!(
+        "http://127.0.0.1:{}/media?token={}&path={}",
+        port,
+        live_media_token(),
+        pct_encode_path(&path_str)
+    )
 }
 
 /* ============================================================================

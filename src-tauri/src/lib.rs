@@ -25,7 +25,8 @@ mod wallpaper;
 mod widgets;
 
 use cleaner::{
-    clean_ram, delete_large_file, empty_recycle_bin, reveal_in_explorer, run_cleanup, run_safe_cleanup,
+    clean_ram, delete_large_file, empty_recycle_bin, find_duplicate_files,
+    open_windows_privacy_page, reveal_in_explorer, run_cleanup, run_safe_cleanup,
     scan_cleanup_targets, scan_large_files,
 };
 use diagnostics::{
@@ -1121,18 +1122,16 @@ pub(crate) fn apply_theme_vibrancy(window: &tauri::WebviewWindow, theme: &str, m
     }
 
     // Fallback for Windows 10 (where DWMWA_SYSTEMBACKDROP_TYPE is unsupported)
-    if theme == "futuristic" {
-        let hud_alpha: u8 = if mode == "high" { 6 } else { 16 };
-        let _ = window_vibrancy::apply_acrylic(window, Some((14, 16, 20, hud_alpha)));
-    } else {
+    {
         let alpha: u8 = if mode == "high" { 55 } else { 95 };
         let light_alpha: u8 = if mode == "high" { 75 } else { 115 };
         let tint = match theme {
             "purple" => (42, 12, 68, alpha),
-            "ocean" => (3, 16, 38, alpha),
             "professional" => (18, 21, 26, alpha),
-            "carbon" => (16, 15, 13, alpha),
-            "emerald" => (4, 26, 22, alpha),
+            "nordic" => (17, 24, 39, alpha),
+            "mocha" => (27, 21, 18, alpha),
+            "crimson" => (18, 16, 20, alpha),
+            "forest" => (14, 23, 20, alpha),
             "sunset" => (26, 12, 34, alpha),
             "aurora" => (7, 22, 34, alpha),
             "light" => (214, 222, 234, light_alpha),
@@ -1872,6 +1871,8 @@ pub fn run() {
             run_cleanup,
             run_safe_cleanup,
             clean_ram,
+            find_duplicate_files,
+            open_windows_privacy_page,
             scan_large_files,
             reveal_in_explorer,
             delete_large_file,

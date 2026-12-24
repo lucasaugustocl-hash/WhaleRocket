@@ -5,21 +5,19 @@ import { UpdateSettingsCard } from "../components/settings/UpdateSettingsCard";
 import type { EstadoAtualizacao } from "../hooks/useAtualizacao";
 import { AutomationsSettingsCard } from "../components/settings/AutomationsSettingsCard";
 import { HotkeysSettingsCard } from "../components/settings/HotkeysSettingsCard";
+import { PrivacyQuickCard } from "../components/settings/PrivacyQuickCard";
 import {
-  Activity,
   Bell,
   Check,
-  Cpu,
+  Keyboard,
   Plus,
   Power,
   Rocket,
-  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import whaleLogoDark from "../assets/whale-logo-dark.png";
-import whaleLogoLight from "../assets/whale-logo-light.png";
 import { ModuleWhaleEmblem } from "../components/ModuleWhaleEmblem";
 import type { AppTheme } from "../components/Sidebar";
 import type {
@@ -46,12 +44,11 @@ interface ThemeOption {
 const THEME_OPTIONS: ThemeOption[] = [
   { id: "dark", label: "Preto Fosco", group: "pro", swatches: ["#111118", "#22c55e"] },
   { id: "professional", label: "Profissional", group: "pro", swatches: ["#1a1e26", "#94a3b8"] },
-  { id: "carbon", label: "Carbono & Ouro", group: "pro", swatches: ["#1a1714", "#f59e0b"] },
-  { id: "emerald", label: "Esmeralda Noturno", group: "pro", swatches: ["#072620", "#10b981"] },
-  { id: "light", label: "Claro Gelo", group: "pro", swatches: ["#d6deea", "#16a34a"] },
+  { id: "nordic", label: "Nordic Frost", group: "pro", swatches: ["#111827", "#7dd3fc"] },
+  { id: "mocha", label: "Mocha Veludo", group: "pro", swatches: ["#1b1512", "#d99a6c"] },
+  { id: "forest", label: "Pine Studio", group: "pro", swatches: ["#0e1714", "#6ee7b7"] },
   { id: "purple", label: "Roxo Oficial", group: "creative", swatches: ["#2b0d47", "#a855f7"] },
-  { id: "ocean", label: "Azul Ocean", group: "creative", swatches: ["#041530", "#38bdf8"] },
-  { id: "futuristic", label: "Holográfico HUD", group: "creative", swatches: ["#1b1f29", "#ffffff"] },
+  { id: "crimson", label: "Obsidian Ruby", group: "creative", swatches: ["#121014", "#f43f5e"] },
   { id: "sunset", label: "Cyber Sunset", group: "creative", swatches: ["#240f2e", "#f472b6"] },
   { id: "aurora", label: "Aurora Boreal", group: "creative", swatches: ["#092234", "#2dd4bf"] },
 ];
@@ -69,12 +66,15 @@ export function Settings({
   onUpdatePrefs,
   update,
 }: SettingsProps) {
-  const activeLogo = theme === "light" ? whaleLogoLight : whaleLogoDark;
+  const activeLogo = whaleLogoDark;
   const [autoStart, setAutoStart] = useState(false);
   const [savingAutoStart, setSavingAutoStart] = useState(false);
   const [newAppInput, setNewAppInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState(pkg.version);
+  const [activeTab, setActiveTab] = useState<
+    "appearance" | "general" | "alerts" | "hotkeys"
+  >("appearance");
 
   useEffect(() => {
     invoke<boolean>("get_auto_start")
@@ -107,17 +107,47 @@ export function Settings({
 
   return (
     <div className="space-y-5 pb-6">
-      <header className="flex items-center gap-3.5">
-        <ModuleWhaleEmblem module="settings" theme={theme} />
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Configurações
-          </h2>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Personalize o tema, o estilo visual e as preferências do Whale
-            Rocket.
-          </p>
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-subtle)]">
+        <div className="flex min-w-0 items-center gap-3 pb-2.5">
+          <ModuleWhaleEmblem module="settings" theme={theme} />
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              Configurações
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Tema, comportamento, alertas e atalhos do aplicativo.
+            </p>
+          </div>
         </div>
+
+        <nav className="flex flex-wrap items-center gap-4">
+          {(
+            [
+              { id: "appearance", label: "Aparência", icon: Sparkles },
+              { id: "general", label: "Geral", icon: Power },
+              { id: "alerts", label: "Alertas & Automação", icon: Bell },
+              { id: "hotkeys", label: "Atalhos", icon: Keyboard },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-[#22c55e] text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {error && (
@@ -126,7 +156,7 @@ export function Settings({
         </div>
       )}
 
-      {/* Enhanced Appearance & Themes Section */}
+      {activeTab === "appearance" && (
       <section className="wr-glass-card rounded-2xl p-5">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -197,7 +227,7 @@ export function Settings({
                             style={{ backgroundColor: opt.swatches[1] }}
                           />
                         </span>
-                        <span className="truncate text-xs font-medium text-[var(--text-primary)]">
+                        <span className="break-words text-xs font-medium leading-snug text-[var(--text-primary)]">
                           {opt.label}
                         </span>
                       </div>
@@ -212,11 +242,14 @@ export function Settings({
           ))}
         </div>
       </section>
+      )}
 
-      <UpdateSettingsCard prefs={prefs} onUpdatePrefs={onUpdatePrefs} update={update} />
+      {activeTab === "general" && (
+        <div className="space-y-4">
+          <UpdateSettingsCard prefs={prefs} onUpdatePrefs={onUpdatePrefs} update={update} />
 
-      {/* System & Behavior (without Admin toggle) */}
-      <section className="wr-glass-card rounded-2xl p-5">
+          {/* System & Behavior */}
+          <section className="wr-glass-card rounded-2xl p-5">
         <div className="mb-4 flex items-center gap-2">
           <Power className="h-4 w-4 text-[var(--accent-purple-text)]" />
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -287,6 +320,29 @@ export function Settings({
         </div>
       </section>
 
+      {/* Compact About Row (sem card inútil "Motor Nativo") */}
+      <section className="wr-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
+        <div className="flex items-center gap-3">
+          <img
+            src={activeLogo}
+            alt="Whale Rocket"
+            className="h-10 w-10 object-contain"
+          />
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Whale Rocket Suite
+            </h3>
+            <p className="text-xs text-[var(--text-muted)]">
+              Versão {appVersion} Beta • Processamento 100% local
+            </p>
+          </div>
+        </div>
+      </section>
+      </div>
+      )}
+
+      {activeTab === "alerts" && (
+      <div className="space-y-4">
       {/* Smart Alerts, Scheduled Auto Cleanup & Auto Game/Work Profiles */}
       <section className="wr-glass-card rounded-2xl p-5">
         <div className="mb-4 flex items-center gap-2">
@@ -604,81 +660,17 @@ export function Settings({
         </div>
       </section>
 
-      {/* Global Configurable Keyboard Hotkeys */}
-      <HotkeysSettingsCard />
-
       {/* Automated Rules ("When X happens, do Y") */}
       <AutomationsSettingsCard />
 
-      {/* Engine & About */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="wr-glass-card rounded-2xl p-5">
-          <div className="mb-4 flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[var(--accent-purple-text)]" />
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              Motor Nativo
-            </h3>
-          </div>
+      {/* Windows Privacy Shortcuts */}
+      <PrivacyQuickCard />
+      </div>
+      )}
 
-          <div className="divide-y divide-[var(--border-subtle)] text-xs">
-            <div className="flex items-center justify-between py-2.5 first:pt-0">
-              <span className="text-[var(--text-muted)]">Status do Motor</span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-green-text)]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Ativo • 100% Local
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-[var(--text-muted)]">Núcleo de Sistema</span>
-              <span className="font-medium text-[var(--text-primary)]">
-                Rust + Tauri v2
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-[var(--text-muted)]">Efeito de Janela</span>
-              <span className="font-medium text-[var(--text-primary)]">
-                Windows Acrylic Glass (DWM)
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-2.5 last:pb-0">
-              <span className="text-[var(--text-muted)]">Consumo</span>
-              <span className="font-medium text-[var(--text-primary)]">
-                Baixo impacto em RAM e CPU
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="wr-glass-card flex flex-col justify-between rounded-2xl p-5">
-          <div className="flex items-center gap-3.5">
-            <img
-              src={activeLogo}
-              alt="Whale Rocket"
-              className="h-12 w-12 object-contain"
-            />
-            <div>
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                Whale Rocket Suite
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Versão {appVersion} Beta • Otimizador & Raio-X para Windows
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 text-xs text-[var(--text-secondary)]">
-            <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
-              <Cpu className="h-3.5 w-3.5 text-[var(--accent-purple-text)]" />
-              <span>Privacidade e Segurança</span>
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
-              Todas as leituras de telemetria, hardware, inicialização e limpeza
-              são executadas localmente no seu computador, sem envio de dados
-              externos.
-            </p>
-          </div>
-        </div>
-      </section>
+      {activeTab === "hotkeys" && (
+        <HotkeysSettingsCard />
+      )}
     </div>
   );
 }

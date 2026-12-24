@@ -1,7 +1,7 @@
 [package]
 name = "whalerocket_setup"
-version = "0.11.20"
-description = "Instalador Oficial — Whale Rocket Suite v0.11.20 Beta"
+version = "0.11.21"
+description = "Instalador Oficial — Whale Rocket Suite v0.11.21 Beta"
 edition = "2024"
 
 [build-dependencies]

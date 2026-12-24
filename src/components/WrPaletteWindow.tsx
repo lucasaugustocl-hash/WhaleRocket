@@ -76,6 +76,22 @@ function previewText(raw: string): string {
   return raw.replace(/\s+/g, " ").trim();
 }
 
+function expandDynamicVars(raw: string): string {
+  if (!raw.includes("{{")) return raw;
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = String(now.getFullYear());
+  const hh = String(now.getHours()).padStart(2, "0");
+  const min = String(now.getMinutes()).padStart(2, "0");
+  const dia = now.toLocaleDateString("pt-BR", { weekday: "long" });
+  return raw
+    .replace(/\{\{data\}\}/gi, `${dd}/${mm}/${yyyy}`)
+    .replace(/\{\{data_iso\}\}/gi, `${yyyy}-${mm}-${dd}`)
+    .replace(/\{\{hora\}\}/gi, `${hh}:${min}`)
+    .replace(/\{\{dia\}\}/gi, dia);
+}
+
 const FILTER_OPTIONS: { id: ClipFilter; label: string }[] = [
   { id: "all", label: "Todos" },
   { id: "pinned", label: "Fixados" },
@@ -254,12 +270,12 @@ export function WrPaletteWindow() {
       if (entry.kind === "image") {
         await invoke("copy_clipboard_image", { id: entry.id });
       } else {
-        await invoke("copy_clipboard_entry", { text: entry.text });
+        await invoke("copy_clipboard_entry", { text: expandDynamicVars(entry.text) });
       }
     } catch {
       if (entry.kind !== "image") {
         try {
-          await navigator.clipboard.writeText(entry.text);
+          await navigator.clipboard.writeText(expandDynamicVars(entry.text));
         } catch {
           showToast("Não foi possível copiar.");
           return;
@@ -547,6 +563,70 @@ export function WrPaletteWindow() {
           >
             <X className="h-4 w-4" />
           </button>
+        </div>
+
+        {/* Quick Command Bar Strip (Ambientes, RAM, Awake, Restauração) */}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2">
+          <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Ações
+          </span>
+          {(
+            [
+              {
+                label: "Gamer",
+                cmd: "apply_environment_mode",
+                args: { mode: "gamer" },
+                ok: "Modo Gamer ativado.",
+              },
+              {
+                label: "Equilibrado",
+                cmd: "apply_environment_mode",
+                args: { mode: "balanced" },
+                ok: "Modo Equilibrado ativado.",
+              },
+              {
+                label: "Economia",
+                cmd: "apply_environment_mode",
+                args: { mode: "eco" },
+                ok: "Modo Economia ativado.",
+              },
+              {
+                label: "Liberar RAM",
+                cmd: "clean_ram",
+                args: undefined,
+                ok: "Memória RAM liberada.",
+              },
+              {
+                label: "Awake 1h",
+                cmd: "set_awake_mode",
+                args: { enabled: true, durationMinutes: 60, keepScreenOn: true },
+                ok: "Awake ligado por 1h.",
+              },
+              {
+                label: "Ponto Rest.",
+                cmd: "create_restore_point",
+                args: undefined,
+                ok: "Ponto de restauração criado.",
+              },
+            ] as const
+          ).map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              onClick={() => {
+                invoke(a.cmd, a.args)
+                  .then(() => setFeedback(a.ok))
+                  .catch((err) =>
+                    setFeedback(
+                      err instanceof Error ? err.message : "Falha ao executar ação."
+                    )
+                  );
+              }}
+              className="cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--text-secondary)] transition-colors hover:border-[#22c55e]/45 hover:bg-[#22c55e]/15 hover:text-[var(--text-primary)]"
+            >
+              {a.label}
+            </button>
+          ))}
         </div>
 
         {/* Filter Pills + Export/Import + Clear */}

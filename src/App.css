@@ -52,52 +52,52 @@
     --status-success: #4ade80;
   }
 
-  [data-theme="light"] {
-    color-scheme: light;
-    --bg-app: rgba(214, 222, 234, 0.62);
-    --bg-app-unfocused: rgba(212, 220, 232, 0.96);
-    --bg-rail: rgba(224, 231, 241, 0.66);
-    --bg-notch: rgba(214, 222, 234, 0.62);
-    --bg-card: rgba(235, 240, 248, 0.78);
-    --bg-card-hover: rgba(242, 246, 252, 0.9);
-    --bg-card-active: rgba(22, 163, 74, 0.14);
-    --bg-subtle: rgba(15, 23, 42, 0.065);
-    --bg-input: rgba(238, 243, 250, 0.88);
-    --border-subtle: rgba(15, 23, 42, 0.12);
-    --border-strong: rgba(15, 23, 42, 0.22);
-    --text-primary: #1e293b;
-    --text-secondary: #334155;
-    --text-muted: #52627a;
-    --accent-green: #16a34a;
-    --accent-green-text: #15803d;
-    --accent-purple-text: #6b21a8;
-    --status-danger: #be123c;
-    --status-warning: #b45309;
-    --status-success: #15803d;
-  }
-
-  [data-theme="ocean"] {
+  [data-theme="nordic"] {
     color-scheme: dark;
-    --bg-app: rgba(3, 16, 38, 0.56);
-    --bg-app-unfocused: rgba(2, 12, 30, 0.97);
-    --bg-rail: rgba(4, 19, 44, 0.76);
-    --bg-notch: rgba(3, 16, 38, 0.56);
-    --bg-card: rgba(6, 24, 54, 0.78);
-    --bg-card-hover: rgba(10, 34, 72, 0.86);
-    --bg-card-active: rgba(2, 132, 199, 0.2);
-    --bg-subtle: rgba(147, 197, 253, 0.065);
-    --bg-input: rgba(4, 18, 42, 0.82);
-    --border-subtle: rgba(96, 165, 250, 0.15);
-    --border-strong: rgba(96, 165, 250, 0.28);
-    --text-primary: #eff6ff;
-    --text-secondary: #bfdbfe;
-    --text-muted: #7aa2d4;
-    --accent-green: #0284c7;
-    --accent-green-text: #38bdf8;
-    --accent-purple-text: #60a5fa;
+    --bg-app: rgba(17, 24, 39, 0.56);
+    --bg-app-unfocused: rgba(14, 20, 31, 0.97);
+    --bg-rail: rgba(20, 29, 46, 0.78);
+    --bg-notch: rgba(17, 24, 39, 0.56);
+    --bg-card: rgba(24, 34, 51, 0.8);
+    --bg-card-hover: rgba(34, 48, 70, 0.88);
+    --bg-card-active: rgba(125, 211, 252, 0.16);
+    --bg-subtle: rgba(186, 230, 253, 0.06);
+    --bg-input: rgba(16, 23, 36, 0.84);
+    --border-subtle: rgba(125, 211, 252, 0.14);
+    --border-strong: rgba(125, 211, 252, 0.28);
+    --text-primary: #f0f9ff;
+    --text-secondary: #bae6fd;
+    --text-muted: #8aa3b8;
+    --accent-green: #38bdf8;
+    --accent-green-text: #7dd3fc;
+    --accent-purple-text: #93c5fd;
     --status-danger: #fda4af;
     --status-warning: #fcd34d;
-    --status-success: #34d399;
+    --status-success: #4ade80;
+  }
+
+  [data-theme="mocha"] {
+    color-scheme: dark;
+    --bg-app: rgba(27, 21, 18, 0.58);
+    --bg-app-unfocused: rgba(20, 15, 13, 0.97);
+    --bg-rail: rgba(32, 24, 20, 0.78);
+    --bg-notch: rgba(27, 21, 18, 0.58);
+    --bg-card: rgba(38, 29, 24, 0.82);
+    --bg-card-hover: rgba(50, 38, 32, 0.9);
+    --bg-card-active: rgba(217, 154, 108, 0.18);
+    --bg-subtle: rgba(243, 181, 135, 0.06);
+    --bg-input: rgba(24, 18, 15, 0.84);
+    --border-subtle: rgba(217, 154, 108, 0.15);
+    --border-strong: rgba(217, 154, 108, 0.3);
+    --text-primary: #faf3ee;
+    --text-secondary: #e8d5c6;
+    --text-muted: #ad9788;
+    --accent-green: #d99a6c;
+    --accent-green-text: #f3b587;
+    --accent-purple-text: #e5c07b;
+    --status-danger: #fda4af;
+    --status-warning: #fcd34d;
+    --status-success: #6ee7b7;
   }
 
   [data-theme="professional"] {
@@ -124,73 +124,49 @@
     --status-success: #86b89a;
   }
 
-  [data-theme="futuristic"] {
+  [data-theme="crimson"] {
     color-scheme: dark;
-    --bg-app: rgba(10, 12, 16, 0.08);
-    --bg-app-unfocused: rgba(10, 12, 16, 0.34);
-    --bg-rail: rgba(16, 18, 24, 0.24);
-    --bg-notch: rgba(10, 12, 16, 0.08);
-    --bg-card: rgba(18, 20, 26, 0.26);
-    --bg-card-hover: rgba(255, 255, 255, 0.14);
-    --bg-card-active: rgba(255, 255, 255, 0.14);
-    --bg-subtle: rgba(255, 255, 255, 0.07);
-    --bg-input: rgba(16, 18, 24, 0.36);
-    --border-subtle: rgba(255, 255, 255, 0.24);
-    --border-strong: rgba(255, 255, 255, 0.46);
-    --text-primary: #ffffff;
-    --text-secondary: #e2e8f0;
-    --text-muted: #cbd5e1;
-    --accent-green: #e2e8f0;
-    --accent-green-text: #ffffff;
-    --accent-purple-text: #e2e8f0;
-    --status-danger: #fda4af;
-    --status-warning: #fde68a;
-    --status-success: #a7f3d0;
-  }
-
-  [data-theme="carbon"] {
-    color-scheme: dark;
-    --bg-app: rgba(16, 15, 13, 0.56);
-    --bg-app-unfocused: rgba(15, 14, 12, 0.97);
-    --bg-rail: rgba(22, 20, 17, 0.78);
-    --bg-notch: rgba(16, 15, 13, 0.56);
-    --bg-card: rgba(28, 25, 21, 0.8);
-    --bg-card-hover: rgba(38, 34, 28, 0.88);
-    --bg-card-active: rgba(217, 119, 6, 0.18);
-    --bg-subtle: rgba(253, 230, 138, 0.055);
-    --bg-input: rgba(22, 20, 17, 0.84);
-    --border-subtle: rgba(245, 158, 11, 0.14);
-    --border-strong: rgba(245, 158, 11, 0.28);
-    --text-primary: #faf7f2;
-    --text-secondary: #e2d9cb;
-    --text-muted: #a69b8a;
-    --accent-green: #d97706;
-    --accent-green-text: #fbbf24;
-    --accent-purple-text: #f59e0b;
+    --bg-app: rgba(18, 16, 20, 0.56);
+    --bg-app-unfocused: rgba(14, 11, 16, 0.97);
+    --bg-rail: rgba(24, 17, 22, 0.78);
+    --bg-notch: rgba(18, 16, 20, 0.56);
+    --bg-card: rgba(34, 18, 25, 0.8);
+    --bg-card-hover: rgba(46, 23, 32, 0.88);
+    --bg-card-active: rgba(244, 63, 94, 0.18);
+    --bg-subtle: rgba(253, 164, 175, 0.055);
+    --bg-input: rgba(22, 14, 18, 0.84);
+    --border-subtle: rgba(244, 63, 94, 0.16);
+    --border-strong: rgba(244, 63, 94, 0.3);
+    --text-primary: #fff1f2;
+    --text-secondary: #fecdd3;
+    --text-muted: #b08993;
+    --accent-green: #f43f5e;
+    --accent-green-text: #fb7185;
+    --accent-purple-text: #fda4af;
     --status-danger: #fda4af;
     --status-warning: #fcd34d;
     --status-success: #4ade80;
   }
 
-  [data-theme="emerald"] {
+  [data-theme="forest"] {
     color-scheme: dark;
-    --bg-app: rgba(4, 26, 22, 0.56);
-    --bg-app-unfocused: rgba(3, 20, 17, 0.97);
-    --bg-rail: rgba(5, 32, 27, 0.76);
-    --bg-notch: rgba(4, 26, 22, 0.56);
-    --bg-card: rgba(7, 38, 32, 0.78);
-    --bg-card-hover: rgba(10, 50, 42, 0.86);
-    --bg-card-active: rgba(16, 185, 129, 0.2);
-    --bg-subtle: rgba(110, 231, 183, 0.06);
-    --bg-input: rgba(5, 28, 24, 0.84);
-    --border-subtle: rgba(52, 211, 153, 0.15);
-    --border-strong: rgba(52, 211, 153, 0.28);
+    --bg-app: rgba(14, 23, 20, 0.56);
+    --bg-app-unfocused: rgba(11, 18, 15, 0.97);
+    --bg-rail: rgba(16, 28, 24, 0.78);
+    --bg-notch: rgba(14, 23, 20, 0.56);
+    --bg-card: rgba(19, 34, 28, 0.8);
+    --bg-card-hover: rgba(26, 46, 38, 0.88);
+    --bg-card-active: rgba(110, 231, 183, 0.16);
+    --bg-subtle: rgba(110, 231, 183, 0.055);
+    --bg-input: rgba(13, 24, 20, 0.84);
+    --border-subtle: rgba(110, 231, 183, 0.14);
+    --border-strong: rgba(110, 231, 183, 0.28);
     --text-primary: #ecfdf5;
-    --text-secondary: #bbf7d0;
-    --text-muted: #78b7a3;
-    --accent-green: #10b981;
-    --accent-green-text: #34d399;
-    --accent-purple-text: #2dd4bf;
+    --text-secondary: #a7f3d0;
+    --text-muted: #7ea396;
+    --accent-green: #34d399;
+    --accent-green-text: #6ee7b7;
+    --accent-purple-text: #5eead4;
     --status-danger: #fda4af;
     --status-warning: #fcd34d;
     --status-success: #4ade80;
@@ -305,38 +281,6 @@
 .wr-glass-card-interactive:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-strong);
-}
-
-/* Holographic HUD Crystal Glass Theme Overrides */
-[data-theme="futuristic"] .wr-app-bg {
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
-}
-
-[data-theme="futuristic"] .wr-rail {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 8px 28px rgba(0, 0, 0, 0.22);
-}
-
-[data-theme="futuristic"] .wr-glass-card,
-[data-theme="futuristic"] .wr-glass-card-interactive {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    0 8px 24px rgba(0, 0, 0, 0.18);
-}
-
-[data-theme="futuristic"] .wr-glass-card-interactive:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 10px 28px rgba(0, 0, 0, 0.24);
-}
-
-[data-theme="futuristic"] ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-[data-theme="futuristic"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.55);
 }
 
 ::-webkit-scrollbar {

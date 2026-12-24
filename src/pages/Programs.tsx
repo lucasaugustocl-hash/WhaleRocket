@@ -1034,7 +1034,7 @@ export function Programs({ theme }: ProgramsProps) {
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-center gap-2">
                             <span
-                              className="truncate text-sm font-medium text-[var(--text-primary)]"
+                              className="break-words text-sm font-medium leading-snug text-[var(--text-primary)]"
                               title={prog.name}
                             >
                               {prog.name}
@@ -1051,7 +1051,7 @@ export function Programs({ theme }: ProgramsProps) {
                             ) : (
                               <User className="h-3 w-3 shrink-0 text-[var(--accent-green-text)]" />
                             )}
-                            <span className="truncate">{prog.publisher}</span>
+                            <span className="break-words">{prog.publisher}</span>
                             {prog.estimatedSizeKb > 0 && (
                               <span className="shrink-0 tabular-nums">
                                 • {formatBytes(prog.estimatedSizeKb * 1024)}
@@ -1116,10 +1116,10 @@ export function Programs({ theme }: ProgramsProps) {
                   <ArrowUpCircle className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">
+                  <h3 className="break-words text-base font-semibold leading-snug text-[var(--text-primary)]">
                     Atualizações de Programas (Winget)
                   </h3>
-                  <p className="truncate text-xs text-[var(--text-muted)]">
+                  <p className="break-words text-xs leading-snug text-[var(--text-muted)]">
                     {hasCheckedUpdates
                       ? updates.length > 0
                         ? `${updates.length} pacote(s) com atualização disponível`
@@ -1244,7 +1244,7 @@ export function Programs({ theme }: ProgramsProps) {
 
                             <div className="min-w-0 flex-1">
                               <p
-                                className="truncate text-sm font-medium text-[var(--text-primary)]"
+                                className="break-words text-sm font-medium leading-snug text-[var(--text-primary)]"
                                 title={pkg.name}
                               >
                                 {pkg.name}
@@ -1360,7 +1360,7 @@ export function Programs({ theme }: ProgramsProps) {
                   >
                     {selectedProgram.name}
                   </h3>
-                  <p className="truncate text-xs text-[var(--text-muted)]">
+                  <p className="break-words text-xs leading-snug text-[var(--text-muted)]">
                     {selectedProgram.publisher || "Fabricante não informado"}
                   </p>
                 </div>

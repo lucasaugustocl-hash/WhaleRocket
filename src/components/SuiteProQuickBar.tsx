@@ -73,6 +73,7 @@ export function SuiteProQuickBar() {
   const [paletteHotkey, setPaletteHotkey] = useState("Ctrl+Alt+Space");
   const [presets, setPresets] = useState<WidgetLayoutPreset[]>([]);
   const [busyMode, setBusyMode] = useState<string | null>(null);
+  const [modeError, setModeError] = useState<string | null>(null);
   const [showPresetMap, setShowPresetMap] = useState(false);
 
   useEffect(() => {
@@ -130,13 +131,20 @@ export function SuiteProQuickBar() {
 
   const handleApplyMode = async (mode: string) => {
     setBusyMode(mode);
+    setModeError(null);
     try {
       const updated = await invoke<EnvironmentConfig>("apply_environment_mode", {
         mode,
       });
       setEnvCfg(updated);
-    } catch {
-      // ignore
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+            ? err
+            : "Não foi possível alterar o modo de ambiente.";
+      setModeError(msg);
     } finally {
       setBusyMode(null);
     }
@@ -245,15 +253,18 @@ export function SuiteProQuickBar() {
           </span>
           <div className="flex items-center gap-0.5 rounded-xl bg-[var(--bg-subtle)] p-0.5">
             {AWAKE_PRESETS.map((p) => {
+              const expectedLabel =
+                p.minutes === null
+                  ? "Indefinido"
+                  : p.minutes >= 60 && p.minutes % 60 === 0
+                    ? `${p.minutes / 60}h`
+                    : `${p.minutes} min`;
               const isSelected =
                 (!p.enabled && !awake.active) ||
                 (p.enabled &&
                   awake.active &&
                   ((p.minutes === null && awake.expiresAtEpochMs === null) ||
-                    (p.minutes !== null &&
-                      awake.modeLabel.includes(
-                        p.minutes === 30 ? "30 min" : p.minutes === 60 ? "1h" : "2h"
-                      ))));
+                    (p.minutes !== null && awake.modeLabel === expectedLabel)));
               return (
                 <button
                   key={p.label}
@@ -290,6 +301,12 @@ export function SuiteProQuickBar() {
           </span>
         </button>
       </div>
+
+      {modeError && (
+        <p className="mt-2 rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-300">
+          {modeError}
+        </p>
+      )}
 
       {/* Optional Widget Preset Mapping per Environment */}
       {showPresetMap && presets.length > 0 && (

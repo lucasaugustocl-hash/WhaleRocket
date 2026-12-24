@@ -216,11 +216,7 @@ const CLICK_SIGNAL_SIZES = [
   { id: "lg", label: "G", px: 72 },
 ] as const;
 
-function formatDuration(sec: number): string {
-  const mins = Math.floor(sec / 60);
-  const rem = sec % 60;
-  return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
-}
+import { formatDuration } from "../types/system";
 
 interface WrLiveOverlayWindowProps {
   standaloneWindow?: boolean;
@@ -250,7 +246,9 @@ export function WrLiveOverlayWindow({
       const next = !prev;
       try {
         localStorage.setItem(LIVE_WATERMARK_KEY, next ? "1" : "0");
-      } catch {}
+      } catch (err) {
+        console.warn("[WrLiveOverlay] localStorage indisponível:", err);
+      }
       return next;
     });
   };

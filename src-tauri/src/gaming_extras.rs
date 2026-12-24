@@ -857,7 +857,7 @@ fn send_ctrl_v_to_hwnd(hwnd: isize) {
     #[link(name = "user32")]
     unsafe extern "system" {
         fn SetForegroundWindow(hwnd: isize) -> i32;
-        fn SendInput(c_inputs: u32, p_inputs: *const Input, cb_size: i32) -> u32;
+        fn SendInput(c_inputs: u32, p_inputs: *const core::ffi::c_void, cb_size: i32) -> u32;
     }
     const INPUT_KEYBOARD: u32 = 1;
     const KEYEVENTF_KEYUP: u32 = 0x0002;
@@ -892,7 +892,7 @@ fn send_ctrl_v_to_hwnd(hwnd: isize) {
     unsafe {
         let _ = SendInput(
             inputs.len() as u32,
-            inputs.as_ptr(),
+            inputs.as_ptr() as *const core::ffi::c_void,
             std::mem::size_of::<Input>() as i32,
         );
     }

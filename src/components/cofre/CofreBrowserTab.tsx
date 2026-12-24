@@ -27,13 +27,11 @@ interface HostRegistration {
   ok: boolean;
 }
 
+import { formatDatePtBr as formatDate } from "../../types/system";
+
 interface PairingCode {
   code: string;
   expiresIn: number;
-}
-
-function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function CofreBrowserTab({

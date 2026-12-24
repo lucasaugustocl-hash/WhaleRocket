@@ -90,11 +90,7 @@ const ANNOTATION_COLORS = [
   { id: "white", hex: "#ffffff", label: "Branco" },
 ];
 
-function formatDuration(sec: number): string {
-  const mins = Math.floor(sec / 60);
-  const rem = sec % 60;
-  return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
-}
+import { formatDuration } from "../types/system";
 
 interface LiveFolderSettings {
   photosDir: string;
@@ -164,7 +160,9 @@ export function WrLive({ theme, embedded = false }: WrLiveProps) {
       try {
         const raw = localStorage.getItem("whalerocket_live_watermark");
         setDefaultWatermark(raw === null ? true : raw === "1");
-      } catch {}
+      } catch (err) {
+        console.warn("[WrLive] localStorage indisponível:", err);
+      }
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);

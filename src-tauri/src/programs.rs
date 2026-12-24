@@ -250,10 +250,10 @@ pub fn uninstall_program(uninstall_string: String) -> Result<(), String> {
     }
 
     // O texto vem do registro e é uma linha de comando (ex.: "C:\...\unins000.exe" /SILENT).
-    // Bloqueia encadeamento de comandos do cmd (&, |, <, >, ^) e quebras de linha.
+    // Bloqueia encadeamento de comandos do cmd (&, |, <, >, ^), expansão de variáveis (%) e quebras de linha.
     if trimmed
         .chars()
-        .any(|c| matches!(c, '&' | '|' | '<' | '>' | '^' | '\r' | '\n' | '\0'))
+        .any(|c| matches!(c, '&' | '|' | '<' | '>' | '^' | '%' | '\r' | '\n' | '\0'))
     {
         return Err("Comando de desinstalação inválido.".to_string());
     }

@@ -71,19 +71,10 @@ const KINDS: { id: CofreKind; label: string; icon: typeof KeyRound }[] = [
   { id: "code", label: "Código ou PIN", icon: Hash },
 ];
 
+import { formatDateTimePtBr as formatDate } from "../../types/system";
+
 function kindIcon(kind: CofreKind) {
   return KINDS.find((k) => k.id === kind)?.icon ?? KeyRound;
-}
-
-function formatDate(ms: number): string {
-  if (!ms) return "—";
-  return new Date(ms).toLocaleString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 /* ============================================================================

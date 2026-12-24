@@ -4,7 +4,6 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -79,12 +78,7 @@ impl SuiteProState {
     }
 }
 
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
-}
+use crate::cofre_bridge::now_ms;
 
 fn env_config_path() -> Option<PathBuf> {
     if let Some(appdata) = std::env::var_os("APPDATA") {
@@ -1005,9 +999,22 @@ pub async fn apply_environment_mode(
 
         match mode_norm.as_str() {
             "gamer" => {
-                // A energia é ligada (e depois desfeita) pelo próprio Modo Gamer.
+                // Se estava em Economia com wallpaper pausado pelo ambiente, retoma e avisa a janela principal.
+                if cfg.eco_paused_wallpaper {
+                    let wp_state = app_clone.state::<crate::wallpaper::WallpaperStudioState>();
+                    if let Ok(mut wp_cfg) = wp_state.config.lock() {
+                        wp_cfg.paused_manually = false;
+                        for (label, w) in app_clone.webview_windows() {
+                            if crate::wallpaper::is_wallpaper_window(&label) || label == "main" {
+                                let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
+                            }
+                        }
+                    }
+                    cfg.eco_paused_wallpaper = false;
+                }
+                // A energia é ligada (e depois desfeita) pelo próprio Modo Gamer; propaga erro real.
                 let g_state = app_clone.state::<crate::gaming::GamingStudioState>();
-                let _ = crate::gaming::activate_gaming_mode_internal(&app_clone, &g_state, None);
+                crate::gaming::activate_gaming_mode_internal(&app_clone, &g_state, None)?;
                 crate::show_tray_toast_public(
                     app_clone.clone(),
                     "Modo Gamer ativado (Melhor Desempenho + Boost).",
@@ -1019,13 +1026,13 @@ pub async fn apply_environment_mode(
                 crate::power_boost::forget();
                 apply_classic_power_plan_if_available("eco");
                 set_win11_power_overlay("eco");
-                // Pause Rocket Wallpaper to save GPU/battery
+                // Pause Rocket Wallpaper to save GPU/battery and sync main UI too
                 let wp_state = app_clone.state::<crate::wallpaper::WallpaperStudioState>();
                 if let Ok(mut wp_cfg) = wp_state.config.lock() {
                     cfg.eco_paused_wallpaper |= !wp_cfg.paused_manually;
                     wp_cfg.paused_manually = true;
                     for (label, w) in app_clone.webview_windows() {
-                        if crate::wallpaper::is_wallpaper_window(&label) {
+                        if crate::wallpaper::is_wallpaper_window(&label) || label == "main" {
                             let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
                         }
                     }
@@ -1047,7 +1054,7 @@ pub async fn apply_environment_mode(
                     if let Ok(mut wp_cfg) = wp_state.config.lock() {
                         wp_cfg.paused_manually = false;
                         for (label, w) in app_clone.webview_windows() {
-                            if crate::wallpaper::is_wallpaper_window(&label) {
+                            if crate::wallpaper::is_wallpaper_window(&label) || label == "main" {
                                 let _ = w.emit("wr-wallpaper-config-updated", &*wp_cfg);
                             }
                         }

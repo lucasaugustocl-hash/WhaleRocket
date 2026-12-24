@@ -13,20 +13,18 @@ import {
   Zap,
 } from "lucide-react";
 import whaleLogoIconDark from "../assets/whale-logo-dark.png";
-import whaleLogoIconLight from "../assets/whale-logo-light.png";
 import type { NavSection } from "../types/system";
 
 export type AppTheme =
   | "dark"
   | "purple"
-  | "light"
-  | "ocean"
   | "professional"
-  | "futuristic"
-  | "carbon"
-  | "emerald"
   | "sunset"
-  | "aurora";
+  | "aurora"
+  | "nordic"
+  | "mocha"
+  | "crimson"
+  | "forest";
 
 interface SidebarProps {
   active: NavSection;
@@ -53,8 +51,7 @@ const NAV_ITEMS: {
 ];
 
 export function Sidebar({ active, onSelect, theme }: SidebarProps) {
-  const activeWhaleIcon =
-    theme === "light" ? whaleLogoIconLight : whaleLogoIconDark;
+  const activeWhaleIcon = whaleLogoIconDark;
 
   const effectiveActive = active === "dashboard" ? "sonar" : active;
   const activeIndex = NAV_ITEMS.findIndex((item) => item.id === effectiveActive);
@@ -64,13 +61,15 @@ export function Sidebar({ active, onSelect, theme }: SidebarProps) {
   const isSettingsActive = active === "settings";
 
   const activePillBorder =
-    theme === "futuristic"
-      ? "border-white/35"
-      : theme === "ocean"
-        ? "border-sky-400/35"
-        : theme === "light"
-          ? "border-emerald-600/25"
-          : "border-white/12";
+    theme === "nordic"
+      ? "border-sky-300/35"
+      : theme === "crimson"
+        ? "border-rose-400/35"
+        : theme === "mocha"
+          ? "border-amber-300/30"
+          : theme === "forest"
+            ? "border-emerald-300/30"
+            : "border-white/12";
 
   return (
     <div className="flex h-full w-[232px] shrink-0 flex-col p-3 pr-0 select-none">

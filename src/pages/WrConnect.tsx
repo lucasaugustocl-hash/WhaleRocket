@@ -49,9 +49,7 @@ interface ConnectPairing {
   url: string;
 }
 
-function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
+import { formatDatePtBr as formatDate } from "../types/system";
 
 export function WrConnect({ theme }: { theme: AppTheme }) {
   const [status, setStatus] = useState<ConnectStatus | null>(null);

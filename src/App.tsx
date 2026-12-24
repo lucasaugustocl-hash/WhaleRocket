@@ -46,14 +46,13 @@ function getInitialTheme(): AppTheme {
   if (
     saved === "dark" ||
     saved === "purple" ||
-    saved === "light" ||
-    saved === "ocean" ||
     saved === "professional" ||
-    saved === "futuristic" ||
-    saved === "carbon" ||
-    saved === "emerald" ||
     saved === "sunset" ||
-    saved === "aurora"
+    saved === "aurora" ||
+    saved === "nordic" ||
+    saved === "mocha" ||
+    saved === "crimson" ||
+    saved === "forest"
   ) {
     return saved;
   }
@@ -196,9 +195,7 @@ function App() {
                 }
               }
             }}
-            className={`flex h-8 shrink-0 cursor-move items-center justify-between border-b border-[var(--border-subtle)] pl-3 select-none ${
-              theme === "light" ? "bg-white/25" : "bg-black/22"
-            }`}
+            className="flex h-8 shrink-0 cursor-move items-center justify-between border-b border-[var(--border-subtle)] bg-black/22 pl-3 select-none"
           >
             <div className="flex items-center gap-2 text-[11.5px] font-medium text-[var(--text-secondary)]">
               <img

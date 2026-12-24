@@ -1628,7 +1628,7 @@ pub fn send_media_key(action: String) -> Result<(), String> {
         #[link(name = "user32")]
         unsafe extern "system" {
             fn MapVirtualKeyW(u_code: u32, u_map_type: u32) -> u32;
-            fn SendInput(c_inputs: u32, p_inputs: *const Input, cb_size: i32) -> u32;
+            fn SendInput(c_inputs: u32, p_inputs: *const core::ffi::c_void, cb_size: i32) -> u32;
         }
         const INPUT_KEYBOARD: u32 = 1;
         const KEYEVENTF_EXTENDEDKEY: u32 = 0x0001;
@@ -1669,7 +1669,11 @@ pub fn send_media_key(action: String) -> Result<(), String> {
                     _pad: [0; 8],
                 },
             ];
-            let _ = SendInput(2, inputs.as_ptr(), std::mem::size_of::<Input>() as i32);
+            let _ = SendInput(
+                2,
+                inputs.as_ptr() as *const core::ffi::c_void,
+                std::mem::size_of::<Input>() as i32,
+            );
         }
         return Ok(());
     }

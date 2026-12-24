@@ -775,6 +775,165 @@ fn trim_memory() -> Result<RamCleanupResult, String> {
     })
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateGroup {
+    pub hash: String,
+    pub size_bytes: u64,
+    pub paths: Vec<String>,
+    pub wasted_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateScanResult {
+    pub folder: String,
+    pub scanned_files: usize,
+    pub groups: Vec<DuplicateGroup>,
+    pub total_wasted_bytes: u64,
+}
+
+fn resolve_user_folder(scope: &str) -> Option<PathBuf> {
+    let profile = std::env::var_os("USERPROFILE").map(PathBuf::from)?;
+    match scope {
+        "downloads" => Some(profile.join("Downloads")),
+        "documents" => Some(profile.join("Documents")),
+        "pictures" => Some(profile.join("Pictures")),
+        _ => Some(profile.join("Downloads")),
+    }
+}
+
+fn sha256_file_hex(path: &Path) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut file = fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Some(
+        hasher
+            .finalize()
+            .iter()
+            .map(|b| format!("{:02x}", b))
+            .collect(),
+    )
+}
+
+#[tauri::command]
+pub async fn find_duplicate_files(scope: String) -> Result<DuplicateScanResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::collections::HashMap;
+        let root = resolve_user_folder(&scope)
+            .ok_or_else(|| "Não foi possível localizar a pasta do usuário.".to_string())?;
+        if !root.exists() {
+            return Ok(DuplicateScanResult {
+                folder: root.to_string_lossy().to_string(),
+                scanned_files: 0,
+                groups: Vec::new(),
+                total_wasted_bytes: 0,
+            });
+        }
+
+        let mut by_size: HashMap<u64, Vec<PathBuf>> = HashMap::new();
+        let mut stack = vec![(root.clone(), 0usize)];
+        let mut scanned = 0usize;
+        const MAX_FILES: usize = 3000;
+        const MIN_SIZE: u64 = 4 * 1024;
+
+        while let Some((dir, depth)) = stack.pop() {
+            if depth > 4 || scanned >= MAX_FILES {
+                continue;
+            }
+            let Ok(entries) = fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                if scanned >= MAX_FILES {
+                    break;
+                }
+                let path = entry.path();
+                let Ok(meta) = entry.metadata() else {
+                    continue;
+                };
+                if meta.is_dir() {
+                    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                        if !name.starts_with('.') && name != "node_modules" {
+                            stack.push((path, depth + 1));
+                        }
+                    }
+                } else if meta.is_file() && meta.len() >= MIN_SIZE {
+                    scanned += 1;
+                    by_size.entry(meta.len()).or_default().push(path);
+                }
+            }
+        }
+
+        let mut by_hash: HashMap<(u64, String), Vec<String>> = HashMap::new();
+        for (size, paths) in by_size.into_iter().filter(|(_, v)| v.len() > 1) {
+            for p in paths {
+                if let Some(hash) = sha256_file_hex(&p) {
+                    by_hash
+                        .entry((size, hash))
+                        .or_default()
+                        .push(p.to_string_lossy().to_string());
+                }
+            }
+        }
+
+        let mut groups: Vec<DuplicateGroup> = by_hash
+            .into_iter()
+            .filter(|(_, paths)| paths.len() > 1)
+            .map(|((size, hash), mut paths)| {
+                paths.sort();
+                let wasted = size * ((paths.len() - 1) as u64);
+                DuplicateGroup {
+                    hash,
+                    size_bytes: size,
+                    paths,
+                    wasted_bytes: wasted,
+                }
+            })
+            .collect();
+
+        groups.sort_by(|a, b| b.wasted_bytes.cmp(&a.wasted_bytes));
+        groups.truncate(30);
+        let total_wasted: u64 = groups.iter().map(|g| g.wasted_bytes).sum();
+
+        Ok(DuplicateScanResult {
+            folder: root.to_string_lossy().to_string(),
+            scanned_files: scanned,
+            groups,
+            total_wasted_bytes: total_wasted,
+        })
+    })
+    .await
+    .map_err(|e| format!("Falha ao procurar duplicados: {}", e))?
+}
+
+#[tauri::command]
+pub fn open_windows_privacy_page(page: String) -> Result<(), String> {
+    let uri = match page.as_str() {
+        "webcam" => "ms-settings:privacy-webcam",
+        "microphone" => "ms-settings:privacy-microphone",
+        "location" => "ms-settings:privacy-location",
+        "general" => "ms-settings:privacy-general",
+        "feedback" => "ms-settings:privacy-feedback",
+        "background" => "ms-settings:privacy-appdiagnostics",
+        _ => return Err("Página de privacidade inválida.".to_string()),
+    };
+    std::process::Command::new("explorer.exe")
+        .arg(uri)
+        .spawn()
+        .map_err(|e| format!("Não foi possível abrir as configurações do Windows: {}", e))?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

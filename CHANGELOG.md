@@ -4,6 +4,24 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+## 0.11.21 — 2026-12-23
+
+### Adicionado
+- **Resumo Inteligente acionável no Painel:** detecta RAM alta (com botão *Liberar RAM*), temperatura elevada, disco cheio e inicialização pesada, além de atalho direto para criar *Ponto de Restauração*.
+- **Command Bar no WR Palette:** faixa de ações rápidas (`Gamer`, `Equilibrado`, `Economia`, `Liberar RAM`, `Awake 1h`, `Ponto Rest.`) + **snippets dinâmicos** (`{{data}}`, `{{data_iso}}`, `{{hora}}`, `{{dia}}`).
+- **Localizador de Arquivos Duplicados (`SHA256`)** na aba *Limpeza* do **WR Health** (Downloads, Documentos e Imagens).
+- **Painel de Privacidade do Windows** em *Configurações* com atalhos diretos para Câmera, Microfone, Localização, Geral & Anúncios, Diagnóstico e Apps em 2º plano.
+- **4 novos temas escuros modernos:** **Nordic Frost**, **Mocha Veludo**, **Obsidian Ruby** e **Pine Studio** (total de 9 temas escuros curados).
+
+### Alterado
+- **Configurações reorganizadas em 4 abas V3 com ícones** (*Aparência*, *Geral*, *Alertas & Automação* e *Atalhos*) e remoção dos blocos redundantes (*Motor Nativo* e texto repetitivo de privacidade).
+- Removidos os temas *Claro Gelo*, *Esmeralda Noturno*, *Carbono & Ouro*, *Azul Ocean* e *Holográfico HUD* (migração automática para *Preto Fosco*).
+- Helpers duplicados centralizados (`formatDatePtBr`, `formatDateTimePtBr`, `formatDuration`, `now_ms`) e remoção de `truncate` em nomes reais em *Temperaturas*, *Rede*, *WR UpApps* e *Painel*.
+
+### Corrigido
+- **Segurança & Configuração Tauri:** CSP ativada, servidor local de mídia do *WR Live* protegido com token aleatório por sessão (`getrandom::fill`) sem `CORS *`, bloqueio de `%` em `uninstall_program`, remoção da janela fantasma `rocket-boot`, `opener:default` restrito à janela `main`, eliminação do warning conflitante de `SendInput` (**0 warnings**) e logs de falha em `persist_gaming_config` e `catch` do frontend.
+- **Modos de Ambiente & Awake:** sincronização do wallpaper com a janela `main` e retomada correta na transição *Economia → Gamer*, propagação de erros reais ao ativar Modo Gamer e seleção exata do botão *Awake* ativo.
+
 ## 0.11.20 — 2026-12-23
 
 ### Alterado

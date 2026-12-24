@@ -1,6 +1,6 @@
 [package]
 name = "whalerocket"
-version = "0.11.20"
+version = "0.11.21"
 description = "Whale Rocket Suite (Beta) — Diagnóstico, Saúde e Captura de Tela para Windows"
 authors = ["Whale Rocket"]
 license = "GPL-3.0-or-later"

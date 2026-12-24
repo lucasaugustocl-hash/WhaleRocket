@@ -4,12 +4,12 @@
   HardDrive,
   MemoryStick,
   Monitor,
-  ShieldAlert,
   Thermometer,
 } from "lucide-react";
 import { LiveUsageChart } from "../components/LiveUsageChart";
 import { ModuleWhaleEmblem } from "../components/ModuleWhaleEmblem";
 import { RadialGaugeCard } from "../components/RadialGaugeCard";
+import { SmartHubSummary } from "../components/SmartHubSummary";
 import type { AppTheme } from "../components/Sidebar";
 import { WhaleLoader } from "../components/WhaleLoader";
 import { useTelemetry } from "../context/TelemetryContext";
@@ -105,9 +105,6 @@ export function Dashboard({
       : null;
   const gpuClockLabel =
     gpuClockMhz && gpuClockMhz > 0 ? `${Math.round(gpuClockMhz)} MHz` : null;
-  const thermalWarning =
-    (cpuTempC !== null && cpuTempC >= 85) ||
-    (gpuTempC !== null && gpuTempC >= 85);
 
   return (
     <div className="space-y-5">
@@ -123,12 +120,6 @@ export function Dashboard({
               Ligado há {formatUptime(data.uptimeSeconds)}
             </span>
           </div>
-          {thermalWarning && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-[var(--status-warning)] ring-1 ring-amber-400/30">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              Atenção Térmica
-            </span>
-          )}
         </div>
       ) : (
         <header className="flex flex-wrap items-center justify-between gap-4">
@@ -139,12 +130,6 @@ export function Dashboard({
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
                   Visão Geral do Sistema
                 </h2>
-                {thermalWarning && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-[var(--status-warning)] ring-1 ring-amber-400/30">
-                    <ShieldAlert className="h-3.5 w-3.5" />
-                    Atenção Térmica
-                  </span>
-                )}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
                 <span className="flex items-center gap-1.5">
@@ -254,6 +239,7 @@ export function Dashboard({
       </section>
 
       {/* Live Interactive Chart (CPU + GPU + RAM + Disk + Global Temperatures) */}
+      <SmartHubSummary />
       <LiveUsageChart history={history} pollIntervalMs={pollIntervalMs} />
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -320,7 +306,7 @@ export function Dashboard({
                 className="flex items-center justify-between py-2.5 text-xs first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 pr-3">
-                  <p className="truncate font-medium text-[var(--text-primary)]">
+                  <p className="break-words font-medium leading-snug text-[var(--text-primary)]">
                     {proc.name}
                   </p>
                   <p className="text-[11px] text-[var(--text-muted)]">

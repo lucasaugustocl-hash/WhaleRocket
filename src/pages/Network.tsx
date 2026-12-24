@@ -559,7 +559,7 @@ export function Network({ theme }: NetworkProps) {
               </div>
 
               <p
-                className="mt-3 truncate text-lg font-semibold text-[var(--text-primary)]"
+                className="mt-3 break-words text-lg font-semibold leading-snug text-[var(--text-primary)]"
                 title={info.networkName}
               >
                 {info.networkName || "Sem rede"}
@@ -569,7 +569,7 @@ export function Network({ theme }: NetworkProps) {
                 title={info.location}
               >
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{info.location}</span>
+                <span className="break-words">{info.location}</span>
               </p>
 
               <div className="mt-4 divide-y divide-[var(--border-subtle)] text-xs">
@@ -578,7 +578,7 @@ export function Network({ theme }: NetworkProps) {
                     Provedor
                   </span>
                   <span
-                    className="min-w-0 truncate text-right font-medium text-[var(--text-primary)]"
+                    className="min-w-0 break-words text-right font-medium text-[var(--text-primary)]"
                     title={info.isp}
                   >
                     {info.isp}
@@ -589,7 +589,7 @@ export function Network({ theme }: NetworkProps) {
                     IP Público
                   </span>
                   <span
-                    className="min-w-0 truncate text-right font-medium text-[var(--text-primary)]"
+                    className="min-w-0 break-words text-right font-medium text-[var(--text-primary)]"
                     title={info.publicIp}
                   >
                     {info.publicIp}
@@ -600,7 +600,7 @@ export function Network({ theme }: NetworkProps) {
                     IP Local
                   </span>
                   <span
-                    className="min-w-0 truncate text-right font-medium text-[var(--text-primary)]"
+                    className="min-w-0 break-words text-right font-medium text-[var(--text-primary)]"
                     title={info.localIp}
                   >
                     {info.localIp}
@@ -641,7 +641,7 @@ export function Network({ theme }: NetworkProps) {
                   <span className="shrink-0 text-[var(--text-muted)]">
                     Adaptador
                   </span>
-                  <span className="min-w-0 truncate text-right font-medium text-[var(--text-primary)]">
+                  <span className="min-w-0 break-words text-right font-medium text-[var(--text-primary)]">
                     {info.adapterName || "—"}
                   </span>
                 </div>
@@ -781,7 +781,7 @@ export function Network({ theme }: NetworkProps) {
                       className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-3.5 py-2 text-xs last:border-b-0"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-[var(--text-primary)]">
+                        <p className="break-words font-semibold leading-snug text-[var(--text-primary)]">
                           {c.processName}{" "}
                           <span className="font-normal text-[var(--text-muted)]">
                             (PID {c.pid})
@@ -899,7 +899,7 @@ export function Network({ theme }: NetworkProps) {
                       className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                        <span className="break-words text-xs font-semibold leading-snug text-[var(--text-primary)]">
                           {p.label}
                         </span>
                         {quality ? (
