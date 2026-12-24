@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+## 0.11.22 — 2026-12-24
+
+### Adicionado
+- **Prévia ao vivo dos temas** em *Configurações → Aparência*, reagindo em tempo real ao tema e ao nível de transparência escolhidos.
+
+### Alterado
+- **Menu da Barra de Tarefas (V3):** grade 2×2 de telemetria (CPU, GPU, RAM e Disco) com mini-barras coloridas e faixa compacta de rede.
+- **Notificações Flutuantes (Toasts):** sincronizadas com os **9 temas escuros atuais** (removendo os temas antigos) e linha de destaque sutil no rodapé.
+
+### Corrigido
+- **Barra de Ambiente** sem rolagem horizontal (`flex-wrap` responsivo).
+- **Proporção dos previews de estilos de widgets** em *WR Skin* (`aspect-[16/10]` centralizado, sem cortes).
+
 ## 0.11.21 — 2026-12-23
 
 ### Adicionado

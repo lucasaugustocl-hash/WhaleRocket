@@ -181,7 +181,7 @@ export function SuiteProQuickBar() {
 
   return (
     <section className="wr-glass-card rounded-2xl px-3 py-2.5">
-      <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {/* Modos de Ambiente */}
         <div className="flex shrink-0 items-center gap-1.5">
           <span
@@ -239,7 +239,7 @@ export function SuiteProQuickBar() {
           )}
         </div>
 
-        <div className="h-5 w-px shrink-0 bg-[var(--border-subtle)]" />
+        <div className="hidden h-5 w-px shrink-0 bg-[var(--border-subtle)] xl:block" />
 
         {/* WR Awake */}
         <div className="flex shrink-0 items-center gap-1.5">
@@ -285,7 +285,7 @@ export function SuiteProQuickBar() {
           </div>
         </div>
 
-        <div className="h-5 w-px shrink-0 bg-[var(--border-subtle)]" />
+        <div className="hidden h-5 w-px shrink-0 bg-[var(--border-subtle)] xl:block" />
 
         {/* WR Palette */}
         <button

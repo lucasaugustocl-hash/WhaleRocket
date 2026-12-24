@@ -241,6 +241,72 @@ export function Settings({
             </div>
           ))}
         </div>
+
+        {/* Live Theme Preview */}
+        <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
+          <p className="mb-2.5 text-[10.5px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+            Prévia ao vivo — {THEME_OPTIONS.find((t) => t.id === theme)?.label ?? theme}
+          </p>
+          <div className="grid grid-cols-1 gap-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 sm:grid-cols-[150px_1fr]">
+            {/* Mini Sidebar */}
+            <div className="flex flex-col gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-rail)] p-2">
+              <div className="mb-1 flex items-center gap-1.5 px-1.5 py-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent-green)]" />
+                <span className="text-[11px] font-bold text-[var(--text-primary)]">
+                  Whale Rocket
+                </span>
+              </div>
+              <div className="rounded-lg bg-[var(--bg-card-active)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--accent-green-text)]">
+                Painel Geral
+              </div>
+              <div className="px-2.5 py-1 text-[11px] text-[var(--text-muted)]">
+                WR Health
+              </div>
+              <div className="px-2.5 py-1 text-[11px] text-[var(--text-muted)]">
+                WR UpApps
+              </div>
+            </div>
+
+            {/* Mini Main Content */}
+            <div className="flex flex-col justify-between gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5">
+                  <span className="text-[10px] text-[var(--text-muted)]">CPU</span>
+                  <p className="text-sm font-bold text-[var(--accent-purple-text)]">
+                    28%
+                  </p>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--accent-purple-text)]"
+                      style={{ width: "28%" }}
+                    />
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5">
+                  <span className="text-[10px] text-[var(--text-muted)]">RAM</span>
+                  <p className="text-sm font-bold text-[var(--accent-green-text)]">
+                    54%
+                  </p>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--accent-green)]"
+                      style={{ width: "54%" }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2">
+                <span className="text-[11px] text-[var(--text-secondary)]">
+                  Exemplo de card, contraste e transparência
+                </span>
+                <span className="rounded-lg bg-[var(--accent-green)] px-2.5 py-1 text-[10.5px] font-bold text-slate-950">
+                  Botão Principal
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
       )}
 

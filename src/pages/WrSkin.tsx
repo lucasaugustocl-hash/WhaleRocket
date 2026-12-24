@@ -719,9 +719,9 @@ export function WrSkin({ theme }: WrSkinProps) {
                           background:
                             "radial-gradient(120% 90% at 30% 10%, #3b2f7a, #0d2b33 55%, #05070d)",
                         }}
-                        className="pointer-events-none flex h-[150px] items-center justify-center overflow-hidden rounded-xl"
+                        className="pointer-events-none flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl p-2"
                       >
-                        <div className="h-[150px] w-[264px] shrink-0 scale-[0.84]">
+                        <div className="h-[148px] w-[264px] max-w-none shrink-0 origin-center scale-[0.76]">
                           <WidgetCardRenderer
                             widgetId="cpu-card"
                             telemetry={DEFAULT_WIDGET_TELEMETRY}
