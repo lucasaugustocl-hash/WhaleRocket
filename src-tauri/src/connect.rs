@@ -1954,9 +1954,21 @@ mod tests {
 
     #[test]
     fn so_temas_conhecidos_vao_para_o_celular() {
-        for t in ["dark", "light", "aurora", "futuristic"] {
+        for t in [
+            "dark",
+            "professional",
+            "nordic",
+            "mocha",
+            "forest",
+            "purple",
+            "crimson",
+            "sunset",
+            "aurora",
+        ] {
             assert_eq!(valid_theme(t), Some(t));
         }
+        assert_eq!(valid_theme("light"), None);
+        assert_eq!(valid_theme("futuristic"), None);
         assert_eq!(valid_theme("<script>"), None);
         assert_eq!(valid_theme(""), None);
         assert_eq!(valid_theme("Dark"), None);
