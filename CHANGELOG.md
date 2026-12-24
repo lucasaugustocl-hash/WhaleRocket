@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## Não lançado
 
+## 0.11.23 — 2026-12-24
+
+### Corrigido
+- **Atualizador automático (`atualizacao.rs`):** remove BOM UTF-8 (`\u{feff}`) da saída do PowerShell antes de interpretar o JSON do GitHub e exibe mensagem clara quando o IP atinge o limite temporário de consultas da API do GitHub (*rate limit*).
+
 ## 0.11.22 — 2026-12-24
 
 ### Adicionado

@@ -88,8 +88,15 @@ fn sha_das_notas(notas: &str) -> Option<String> {
 /// Interpreta a resposta de `releases/latest`.
 /// `Ok(None)` = já está na versão mais nova (ou a release não serve); `Err` = resposta inválida.
 pub fn ler_release(json: &str, atual: &str) -> Result<Option<NovaVersao>, String> {
+    let clean = json.trim_start_matches('\u{feff}').trim();
     let v: serde_json::Value =
-        serde_json::from_str(json).map_err(|_| "Resposta do GitHub inválida.".to_string())?;
+        serde_json::from_str(clean).map_err(|_| "Resposta do GitHub inválida.".to_string())?;
+    if let Some(msg) = v["message"].as_str() {
+        if msg.to_ascii_lowercase().contains("rate limit") {
+            return Err("Limite temporário de consultas do GitHub atingido neste IP. Tente novamente em alguns minutos.".to_string());
+        }
+        return Err(format!("GitHub retornou erro: {msg}"));
+    }
     if v["draft"].as_bool().unwrap_or(false) || v["prerelease"].as_bool().unwrap_or(false) {
         return Ok(None);
     }
