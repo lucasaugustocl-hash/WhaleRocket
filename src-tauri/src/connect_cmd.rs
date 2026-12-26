@@ -227,6 +227,9 @@ pub struct LogEntry {
 #[derive(Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Settings {
+    /// Servidor do Connect ligado pelo usuário. Nasce ligado (comportamento
+    /// histórico); se o usuário desligar, a próxima abertura respeita isso.
+    server_enabled: bool,
     remote_enabled: bool,
     levels: HashMap<String, Perm>,
     /// Celulares dispensados da aprovação no PC para reiniciar/desligar (padrão: ninguém).
@@ -236,7 +239,7 @@ struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         // O interruptor geral nasce ligado; quem trava é o nível de cada celular (Só leitura).
-        Self { remote_enabled: true, levels: HashMap::new(), power_without_asking: HashSet::new() }
+        Self { server_enabled: true, remote_enabled: true, levels: HashMap::new(), power_without_asking: HashSet::new() }
     }
 }
 
@@ -278,8 +281,19 @@ impl Control {
         let Some(dir) = &self.dir else { return };
         let _ = std::fs::create_dir_all(dir);
         if let Ok(text) = serde_json::to_string(value) {
-            let _ = std::fs::write(dir.join(file), text);
+            let _ = crate::persistencia::write_atomic(&dir.join(file), text);
         }
+    }
+
+    /// O usuário deixou o servidor do Connect ligado? (Padrão: sim.)
+    pub fn server_enabled(&self) -> bool {
+        self.lock().settings.server_enabled
+    }
+
+    pub fn set_server_enabled(&self, enabled: bool) {
+        let mut g = self.lock();
+        g.settings.server_enabled = enabled;
+        self.save(PERMS_FILE, &g.settings);
     }
 
     pub fn remote_enabled(&self) -> bool {
@@ -940,6 +954,25 @@ mod tests {
         // Arquivo estragado = ninguém controla.
         std::fs::write(dir.join(PERMS_FILE), "{ isto não é json").unwrap();
         assert_eq!(Control::new(Some(&dir)).level("a"), Perm::Read);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn servidor_desligado_continua_desligado_ao_reabrir() {
+        let dir = std::env::temp_dir().join(format!("wr_connect_server_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // Sem arquivo (quem nunca mexeu): nasce ligado, como sempre foi.
+        assert!(Control::new(Some(&dir)).server_enabled());
+        // Arquivo antigo, sem o campo novo: continua ligado.
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(PERMS_FILE), "{\"remoteEnabled\":true}").unwrap();
+        assert!(Control::new(Some(&dir)).server_enabled());
+        // Desligou: a próxima abertura respeita.
+        Control::new(Some(&dir)).set_server_enabled(false);
+        assert!(!Control::new(Some(&dir)).server_enabled());
+        // Ligou de novo: volta a iniciar sozinho.
+        Control::new(Some(&dir)).set_server_enabled(true);
+        assert!(Control::new(Some(&dir)).server_enabled());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

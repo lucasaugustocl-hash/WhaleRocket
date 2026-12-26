@@ -233,7 +233,7 @@ fn persist_wallpaper_config_to_disk(cfg: &WallpaperStoreConfig) -> Result<(), St
     }
     let json = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Falha ao serializar wallpapers: {}", e))?;
-    std::fs::write(&path, json).map_err(|e| format!("Falha ao salvar wallpapers: {}", e))
+    crate::persistencia::write_atomic(&path, json).map_err(|e| format!("Falha ao salvar wallpapers: {}", e))
 }
 
 fn mime_for_path(p: &Path) -> &'static str {

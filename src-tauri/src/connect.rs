@@ -1348,10 +1348,14 @@ fn start_server_sync(app: &tauri::AppHandle, state: &ConnectState) -> Result<boo
     Ok(fw)
 }
 
-/// Liga o servidor do WR Connect automaticamente quando o aplicativo abre.
-/// (O usuário ainda pode desligar manualmente na tela WR Connect durante a sessão.)
+/// Liga o servidor do WR Connect quando o aplicativo abre, se o usuário
+/// deixou ele ligado. Quem desligou na tela WR Connect continua desligado
+/// nas próximas aberturas, até ligar de novo manualmente.
 pub fn start_connect_on_startup(app: tauri::AppHandle) {
     let state = app.state::<ConnectState>();
+    if !state.control.server_enabled() {
+        return;
+    }
     let _ = start_server_sync(&app, &state);
 }
 
@@ -1362,11 +1366,15 @@ pub async fn connect_set_enabled(
     enabled: bool,
 ) -> Result<ConnectStatus, String> {
     if !enabled {
+        // Persiste a escolha: desligado continua desligado ao reabrir o app.
+        state.control.set_server_enabled(false);
         stop_server();
         state.firewall_ok.store(false, Ordering::SeqCst);
         state.bridge.cancel_pairing();
         return Ok(status_of(&state));
     }
+    // Persiste a escolha: ligado volta a iniciar sozinho nas próximas aberturas.
+    state.control.set_server_enabled(true);
     if RUNNING.load(Ordering::SeqCst) {
         return Ok(status_of(&state));
     }

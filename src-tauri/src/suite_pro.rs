@@ -105,7 +105,7 @@ fn persist_env_config(cfg: &EnvironmentConfig) -> Result<(), String> {
     }
     let json = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Falha ao serializar modos: {}", e))?;
-    std::fs::write(&p, json).map_err(|e| format!("Falha ao salvar modos: {}", e))
+    crate::persistencia::write_atomic(&p, json).map_err(|e| format!("Falha ao salvar modos: {}", e))
 }
 
 #[cfg(target_os = "windows")]

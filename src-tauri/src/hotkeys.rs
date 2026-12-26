@@ -130,7 +130,7 @@ fn persist_hotkeys(cfg: &HotkeysConfig) -> Result<(), String> {
     }
     let json = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Falha ao serializar atalhos: {}", e))?;
-    std::fs::write(&p, json).map_err(|e| format!("Falha ao salvar atalhos: {}", e))
+    crate::persistencia::write_atomic(&p, json).map_err(|e| format!("Falha ao salvar atalhos: {}", e))
 }
 
 #[derive(Clone, Copy)]

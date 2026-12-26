@@ -61,7 +61,7 @@ fn save_rules(rules: &[AutomationRule]) -> Result<(), String> {
     }
     let json = serde_json::to_string_pretty(rules)
         .map_err(|e| format!("Falha ao serializar regras: {}", e))?;
-    std::fs::write(p, json).map_err(|e| format!("Falha ao salvar regras: {}", e))
+    crate::persistencia::write_atomic(&p, json).map_err(|e| format!("Falha ao salvar regras: {}", e))
 }
 
 #[tauri::command]
@@ -298,6 +298,6 @@ pub fn save_connect_deck(tiles: Vec<ConnectDeckTile>) -> Result<Vec<ConnectDeckT
     }
     let json = serde_json::to_string_pretty(&tiles)
         .map_err(|e| format!("Falha ao serializar deck: {}", e))?;
-    std::fs::write(p, json).map_err(|e| format!("Falha ao salvar deck: {}", e))?;
+    crate::persistencia::write_atomic(&p, json).map_err(|e| format!("Falha ao salvar deck: {}", e))?;
     Ok(tiles)
 }

@@ -309,7 +309,7 @@ fn persist_widgets_config_to_disk(cfg: &WidgetsStoreConfig) -> Result<(), String
     }
     let json = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Falha ao serializar widgets: {}", e))?;
-    std::fs::write(&path, json).map_err(|e| format!("Falha ao salvar widgets: {}", e))
+    crate::persistencia::write_atomic(&path, json).map_err(|e| format!("Falha ao salvar widgets: {}", e))
 }
 
 /// Uniform width (300px) across ALL widgets so they align cleanly in neat columns/grids on the desktop.

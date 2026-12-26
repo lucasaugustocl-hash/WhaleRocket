@@ -353,7 +353,7 @@ fn persist_gaming_config(cfg: &GamingStoreConfig) -> Result<(), String> {
     }
     let json = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Falha ao serializar WR Gaming: {}", e))?;
-    std::fs::write(&path, json).map_err(|e| format!("Falha ao salvar WR Gaming: {}", e))
+    crate::persistencia::write_atomic(&path, json).map_err(|e| format!("Falha ao salvar WR Gaming: {}", e))
 }
 
 /* ============================================================================
