@@ -7,7 +7,7 @@
 
 **Diagnóstico, desempenho e ferramentas para o seu PC com Windows, num só app.**
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.11.15%20Beta-2ea8ff)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.11.23%20Beta-2ea8ff)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-green)
 ![Tauri](https://img.shields.io/badge/Tauri-2-ffc131)

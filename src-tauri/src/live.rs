@@ -1082,7 +1082,7 @@ fn persist_folder_settings(settings: &LiveFolderSettings) -> Result<(), String> 
     }
     let json = serde_json::to_string_pretty(settings)
         .map_err(|e| format!("Falha ao serializar configuração de pastas: {}", e))?;
-    std::fs::write(&cfg_path, json)
+    crate::persistencia::write_atomic(&cfg_path, json)
         .map_err(|e| format!("Falha ao salvar configuração de pastas: {}", e))?;
     Ok(())
 }

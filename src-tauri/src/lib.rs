@@ -13,6 +13,7 @@ mod hotkeys;
 mod live;
 mod network;
 mod optimize;
+mod persistencia;
 mod power_boost;
 mod tweaks;
 mod programs;
